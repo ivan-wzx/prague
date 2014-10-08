@@ -10,6 +10,6 @@ d = bsxfun(@rdivide,raw,8);
 %    end
 %end
 
-d = double(d)/1000; % convert the unit to meter
+d = double(d); %/1000; % convert the unit to meter
 
 end
