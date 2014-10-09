@@ -1,4 +1,4 @@
-function [seg,vis] = runslic(depthfile,rgbfile)
+function [seg,vis] = runslic(rgbfile,depthfile)
 % Takes the depth file name as input and do SLIC segmentation on 1)the raw
 % depth image and 2)the XYZ point cloud build from the depth image 
 %
@@ -8,7 +8,7 @@ function [seg,vis] = runslic(depthfile,rgbfile)
 %% run slic on rgb
 rgb = imread(rgbfile);
 seg_rgb = vl_slic(single(rgb),25,500);
-vis = segBoundary(rgb2gray(rgb),seg_rgb);
+vis = segBoundary(rgb,seg_rgb);
 
 %%
 d_raw = imread(depthfile);
@@ -20,11 +20,11 @@ depth = depthRaw2m(d_raw);
 [h,w] = size(depth);
 depth3ch = zeros(h,w,3);
 depth3ch(:,:,1) = depth / max(depth(:)) * 255;
-depth3ch(:,:,2) = depth / max(depth(:)) * 255;
-depth3ch(:,:,3) = depth / max(depth(:)) * 255;
+depth3ch(:,:,2) = 0; %depth / max(depth(:)) * 255;
+depth3ch(:,:,3) = 0; %depth / max(depth(:)) * 255;
 
-seg = vl_slic(single(depth3ch),20,20);
-vis = segBoundary(depth/1000,seg);
+seg = vl_slic(single(depth3ch),15,20);
+vis = segBoundary(rgb,seg);
     
 %% run slic on point cloud(XYZ) from depth
 [pcloud, distance] = depthToCloud(depth);
@@ -35,8 +35,8 @@ pcloud(:,:,1) = pcloud(:,:,1) - min(x(:));
 pcloud(:,:,2) = pcloud(:,:,2) - min(y(:));
 pcloud(:,:,3) = pcloud(:,:,3) - min(z(:));
 pcloud_ = pcloud / max(distance(:)) * 255;
-seg_xyz = vl_slic(single(pcloud_), 20, 20);
-vis_xyz = segBoundary(rgb2gray(pcloud),seg_xyz);
+seg_xyz = vl_slic(single(pcloud_), 15, 20);
+vis_xyz = segBoundary(rgb,seg_xyz);
 
 end
 
@@ -44,7 +44,7 @@ end
 function vis = segBoundary(orig,seg)
 
 boundary = zeros(size(seg));
-for i=1:size(seg,1)
+    for i=1:size(seg,1)
         for j=1:size(seg,2)
         if i+1<size(seg,1) && seg(i+1,j)~=seg(i,j)
             boundary(i,j) = 1;
@@ -53,7 +53,16 @@ for i=1:size(seg,1)
             boundary(i,j) = 1;
         end
     end
+    end
+boundary = uint8(boundary);
+if size(orig,3)==3
+    vis = orig;
+    singleChannel = vis(:,:,1);
+    vis(:,:,1) = vis(:,:,1) + boundary * max(singleChannel(:));
+    vis(:,:,2) = vis(:,:,2) + boundary * max(singleChannel(:));
+    vis(:,:,3) = vis(:,:,3) + boundary * max(singleChannel(:));
+else
+    vis = double(orig) + boundary * max(double(orig(:)));
 end
-vis = double(orig) + boundary * max(double(orig(:)));
 imshow(vis);
 end
