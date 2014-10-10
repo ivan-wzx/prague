@@ -1,0 +1,65 @@
+#include "stdafx.h"
+#include "Utilities.h"
+#include "SLIC.h"
+
+using namespace std;
+using namespace cv;
+
+static std::string PrintNo(int a, int fill) {
+	stringstream ss;
+	ss << setw(fill) << setfill('0') << a;
+	return ss.str();
+}
+
+int main()
+{
+	string basePath = "D:\\dataset\\rgbd-scenes-v2\\imgs\\scene_01\\";
+	string outputPath = "D:\\dataset\\output\\";
+	auto ids = Func::Range(0, 1, 10);
+	auto imgfns = Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath, PrintNo(i,5), "-color", ".png"); });
+	auto dfns = Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath, PrintNo(i,5), "-depth", ".png"); });
+	auto outputfns =  Func::Map<int, string>(ids, [&](int i) { return Util::Print(outputPath, PrintNo(i,5), "-output", ".png"); });
+	if (imgfns.size() != dfns.size()) {
+		cerr << "image files count and depth file count not the same!" << endl;
+		return -1;
+	}
+
+	// load the image and depth files
+	vector<Mat> depths, imgs;
+	for (unsigned i = 0; i < imgfns.size(); i++) {
+		Mat depth = imread(dfns[i], CV_LOAD_IMAGE_ANYDEPTH | CV_LOAD_IMAGE_ANYCOLOR );
+		depth.convertTo(depth, CV_32F);
+		depth /= 1000.0f;
+		depths.push_back(depth);
+		Mat rgb = imread(imgfns[i]);
+		imgs.push_back(rgb);
+		// visualize the loading
+		imshow("depth",depth);
+		imshow("rgb",rgb);
+		waitKey(1);
+	}
+	destroyAllWindows();
+
+	SLIC slic;
+	for (unsigned i = 0; i < depths.size(); i++) {
+		cout << "processing: " << i << "/" << depths.size() << endl;
+		auto c1 = imgs[i];
+		Util::RGB2ARGB(c1);
+		imshow("rgb2",c1); waitKey(1);
+		unsigned int *imgPtr = (unsigned int *)c1.data;
+		auto depth = depths[i];
+		auto dPtr = (const float*)depth.data;
+		int k = 100;
+		vector<int> labels;
+		slic.DoSuperpixelSegmentationYan(imgPtr, dPtr, c1.cols, c1.rows, labels, k, 800, 50);
+		slic.DrawContoursAroundSegments(imgPtr, labels, c1.cols, c1.rows, 0xff0000);
+		Util::ARGB2RGB(c1);	// otherwise may cause memory leakage
+		Mat seg_result;
+		c1.copyTo(seg_result);
+		imshow("seg",seg_result);
+		waitKey(1);
+		imwrite(outputfns[i],seg_result);
+	}
+
+	return 0;
+}
