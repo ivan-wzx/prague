@@ -13,32 +13,8 @@
 #if !defined(_SLIC_H_INCLUDED_)
 #define _SLIC_H_INCLUDED_
 
+#include "SLICPoint.h"
 using namespace std;
-
-struct SLICPoint {
-	float l, a, b, x, y, z, nx, ny, nz, x2d, y2d;
-#ifdef SLICWEIGHTS
-	static float labcost, xyzcost, flowcost, normalcost;
-	static int count;
-#endif
-	SLICPoint() : l(0), a(0), b(0), x(0), y(0), z(0), nx(0), ny(0), nz(0), x2d(0), y2d(0) {}
-	SLICPoint(float _x, float _y, float _z, float _fx, float _fy, float _fz)
-		:x(_x), y(_y), z(_z) {}
-	float Distance(const SLICPoint &p) {
-		float lab = (p.l - l) * (p.l - l) + (p.a - a) * (p.a - a) + (p.b - b) * (p.b - b);
-		float xyz = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) + (p.z - z) * (p.z - z);
-		float n = 1 - p.nx * nx - p.ny * ny - p.nz * nz;   // a distance
-#ifdef SLICWEIGHTS
-		labcost += lab;
-		xyzcost += xyz;
-		flowcost += f;
-		normalcost += n;
-		count++;
-#endif
-		return labWeight * lab + xyzWeight * xyz + nWeight * n;
-	}
-	static float labWeight, xyzWeight, flowWeight, nWeight;
-};
 
 class SLIC
 {

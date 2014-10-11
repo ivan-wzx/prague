@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Utilities.h"
 #include "SLIC.h"
+#include "SLICO.h"
 
 using namespace std;
 using namespace cv;
@@ -41,6 +42,7 @@ int main()
 	destroyAllWindows();
 
 	SLIC slic;
+	SLICO slico;
 	for (unsigned i = 0; i < depths.size(); i++) {
 		cout << "processing: " << i << "/" << depths.size() << endl;
 		auto c1 = imgs[i];
@@ -49,10 +51,12 @@ int main()
 		unsigned int *imgPtr = (unsigned int *)c1.data;
 		auto depth = depths[i];
 		auto dPtr = (const float*)depth.data;
-		int k = 100;
+		int k = 400;
 		vector<int> labels;
-		slic.DoSuperpixelSegmentationYan(imgPtr, dPtr, c1.cols, c1.rows, labels, k, 800, 50);
-		slic.DrawContoursAroundSegments(imgPtr, labels, c1.cols, c1.rows, 0xff0000);
+		slico.PerformSLICO_ForGivenKPrague(imgPtr, dPtr, c1.cols, c1.rows, labels, k, 400);
+		slico.DrawContoursAroundSegments(imgPtr, labels, c1.cols, c1.rows, 0x00ff00);
+		//slic.DoSuperpixelSegmentationYan(imgPtr, dPtr, c1.cols, c1.rows, labels, k, 400, 200);
+		//slic.DrawContoursAroundSegments(imgPtr, labels, c1.cols, c1.rows, 0xff0000);
 		Util::ARGB2RGB(c1);	// otherwise may cause memory leakage
 		Mat seg_result;
 		c1.copyTo(seg_result);
