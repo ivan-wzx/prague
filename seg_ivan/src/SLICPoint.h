@@ -21,7 +21,9 @@ struct SLICPoint {
 		normalcost += n;
 		count++;
 #endif
-		return labWeight * lab + xyzWeight * xyz + nWeight * n;
+		if (lab * labWeight > xyz * xyzWeight) return lab;
+		else return xyz;
+		//return labWeight * lab + xyzWeight * xyz + nWeight * n;
 	}
-	static float labWeight, xyzWeight, flowWeight, nWeight;
+	static float labWeight, xyzWeight, nWeight;
 };

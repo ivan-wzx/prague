@@ -375,7 +375,7 @@ void SLICO::DetectLabEdges(
 ///	PerturbSeeds
 //===========================================================================
 void SLICO::PerturbSeedsPrague(
-	vector<SLICPoint>&			slicpoints,
+	const vector<SLICPoint>&	slicpoints,
 	const vector<double>&		edges)
 {
 	const int dx8[8] = {-1, -1,  0,  1, 1, 1, 0, -1};
@@ -506,9 +506,9 @@ void SLICO::GetLABXYSeeds_ForGivenKPrague(
 	//vector<double>&				kseedsx,
 	//vector<double>&				kseedsy,
 	const vector<SLICPoint>&	slicpoints,
-	const int&					K
-	//const bool&					perturbseeds,
-	//const vector<double>&		edgemag
+	const int&					K,
+	const bool&					perturbseeds,
+	const vector<double>&		edgemag
 	)
 {
 	int sz = m_width*m_height;
@@ -563,10 +563,10 @@ void SLICO::GetLABXYSeeds_ForGivenKPrague(
 		r++;
 	}
 
-	//if(perturbseeds)
-	//{
-	//	PerturbSeeds(slicpoints, edgemag);
-	//}
+	if(perturbseeds)
+	{
+		PerturbSeedsPrague(slicpoints, edgemag);
+	}
 }
 
 
@@ -606,11 +606,11 @@ void SLICO::PerformSuperpixelSegmentation_VariableSandMPrague(
 
 	vector<int> clustersize(numk, 0);
 	vector<double> inv(numk, 0);//to store 1/clustersize[k] values
-	//vector<double> distxy(sz, DBL_MAX);
+	vector<double> distxy(sz, DBL_MAX);
 	//vector<double> distlab(sz, DBL_MAX);
 	vector<double> distvec(sz, DBL_MAX);
 	//vector<double> maxlab(numk, 10*10);//THIS IS THE VARIABLE VALUE OF M, just start with 10
-	//vector<double> maxxy(numk, STEP*STEP);//THIS IS THE VARIABLE VALUE OF M, just start with 10
+	vector<double> maxxy(numk, STEP*STEP);//THIS IS THE VARIABLE VALUE OF M, just start with 10
 	vector<double> distp(sz, DBL_MAX);
 	vector<double> maxdist(numk, STEP*STEP);
 
@@ -646,11 +646,16 @@ void SLICO::PerformSuperpixelSegmentation_VariableSandMPrague(
 					//distlab[i] =	(l - kseedsl[n])*(l - kseedsl[n]) +
 					//				(a - kseedsa[n])*(a - kseedsa[n]) +
 					//				(b - kseedsb[n])*(b - kseedsb[n]);
-					//distxy[i] =		(x - kseedsx[n])*(x - kseedsx[n]) +
-					//				(y - kseedsy[n])*(y - kseedsy[n]);
+					distxy[i] =		(x - centroids[n].x2d)*(x - centroids[n].x2d) +
+							(y - centroids[n].y2d)*(y - centroids[n].y2d);
 
 					//------------------------------------------------------------------------
-					double dist = distp[i]/maxdist[n];
+					double dist;
+					double featuredist = distp[i]/maxdist[n], xydist = distxy[i] / maxxy[n];
+					if (featuredist <= xydist)
+						dist = featuredist + xydist;
+					else
+						dist = featuredist;
 					//double dist = distlab[i]/maxlab[n] + distxy[i]*invxywt;//only varying m, prettier superpixels
 					//double dist = distlab[i]/maxlab[n] + distxy[i]/maxxy[n];//varying both m and S
 					//------------------------------------------------------------------------
@@ -669,14 +674,14 @@ void SLICO::PerformSuperpixelSegmentation_VariableSandMPrague(
 		if(0 == numitr)
 		{
 			//maxlab.assign(numk,1);
-			//maxxy.assign(numk,1);
+			maxxy.assign(numk,1);
 			maxdist.assign(numk,1);
 		}
 		{for( int i = 0; i < sz; i++ )
 		{
 			if (maxdist[klabels[i]] < distp[i]) maxdist[klabels[i]] = distp[i];
 			//if(maxlab[klabels[i]] < distlab[i]) maxlab[klabels[i]] = distlab[i];
-			//if(maxxy[klabels[i]] < distxy[i]) maxxy[klabels[i]] = distxy[i];
+			if(maxxy[klabels[i]] < distxy[i]) maxxy[klabels[i]] = distxy[i];
 		}}
 		//-----------------------------------------------------------------
 		// Recalculate the centroid and store in the seed values
@@ -699,7 +704,7 @@ void SLICO::PerformSuperpixelSegmentation_VariableSandMPrague(
 			sigma[temp].x += slicpoints[j].x;
 			sigma[temp].y += slicpoints[j].y;
 			sigma[temp].z += slicpoints[j].z;
-
+			
 			clustersize[klabels[j]]++;
 		}
 
@@ -988,7 +993,7 @@ void SLICO::PerformSLICO_ForGivenKPrague(
 		klabels.resize(sz, -1);
 	}
 	//--------------------------------------------------
-	if(1)//LAB
+	if(0)//LAB
 	{
 		DoRGBtoLABConversion(ubuff, m_lvec, m_avec, m_bvec);
 	}
@@ -1059,7 +1064,7 @@ void SLICO::PerformSLICO_ForGivenKPrague(
 	bool perturbseeds(true);
 	vector<double> edgemag(0);
 	if(perturbseeds) DetectLabEdges(m_lvec, m_avec, m_bvec, m_width, m_height, edgemag);
-	GetLABXYSeeds_ForGivenKPrague(slicpoints, K);
+	GetLABXYSeeds_ForGivenKPrague(slicpoints, K, perturbseeds, edgemag);
 
 	int STEP = sqrt(double(sz)/double(K)) + 2.0;//adding a small value in the even the STEP size is too small.
 	//PerformSuperpixelSLIC(kseedsl, kseedsa, kseedsb, kseedsx, kseedsy, klabels, STEP, edgemag, m);

@@ -112,15 +112,15 @@ private:
 	//============================================================================
 	void GetLABXYSeeds_ForGivenKPrague(
 		const vector<SLICPoint>&	slicpoints,
-		const int&					STEP);
-		//const bool&					perturbseeds,
-		//const vector<double>&		edges);
+		const int&					STEP,
+		const bool&					perturbseeds,
+		const vector<double>&		edges);
 
 	//============================================================================
 	// Move the seeds to low gradient positions to avoid putting seeds at region boundaries.
 	//============================================================================
 	void PerturbSeedsPrague(
-		vector<SLICPoint>&			slicpoints,
+		const vector<SLICPoint>&	slicpoints,
 		const vector<double>&		edges);
 	//============================================================================
 	// Detect color edges, to help PerturbSeeds()
