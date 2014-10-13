@@ -1,6 +1,6 @@
 # Prague
 
-## SLIC - Matlab src code 
+## SLIC - Matlab source code 
 
 Inside the src folder is a simple framework for rgbd segmentation using the matlab SLIC interface inside the vl_feat toolbox. There's also a mex file computing the knn and normals for the structured 3d input (from depth image).
 
