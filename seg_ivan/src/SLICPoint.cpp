@@ -1,6 +1,6 @@
 #include "SLICPoint.h"
 
-float SLICPoint::labWeight = 1.0 / 25;
+float SLICPoint::labWeight = 1.0 / 1.0;
 float SLICPoint::xyzWeight = 1.0 / 1.0;
 float SLICPoint::nWeight = 0.0;
 

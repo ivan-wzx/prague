@@ -646,16 +646,16 @@ void SLICO::PerformSuperpixelSegmentation_VariableSandMPrague(
 					//distlab[i] =	(l - kseedsl[n])*(l - kseedsl[n]) +
 					//				(a - kseedsa[n])*(a - kseedsa[n]) +
 					//				(b - kseedsb[n])*(b - kseedsb[n]);
-					distxy[i] =		(x - centroids[n].x2d)*(x - centroids[n].x2d) +
-							(y - centroids[n].y2d)*(y - centroids[n].y2d);
+					distxy[i] =	(x - centroids[n].x2d)*(x - centroids[n].x2d) +
+							(y - centroids[n].y2d)*(y - centroids[n].y2d) ;
 
 					//------------------------------------------------------------------------
 					double dist;
 					double featuredist = distp[i]/maxdist[n], xydist = distxy[i] / maxxy[n];
 					if (featuredist <= xydist)
-						dist = featuredist + xydist;
+						dist = sqrt(featuredist + xydist);
 					else
-						dist = featuredist;
+						dist = sqrt(featuredist);
 					//double dist = distlab[i]/maxlab[n] + distxy[i]*invxywt;//only varying m, prettier superpixels
 					//double dist = distlab[i]/maxlab[n] + distxy[i]/maxxy[n];//varying both m and S
 					//------------------------------------------------------------------------
