@@ -20,11 +20,12 @@ Vector3f& scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask_in, int width, int h
 	float lowThreshold = 50;
 	int k = 5;
 	cv::cvtColor(rgb, gray, CV_RGB2GRAY);
+	gray.convertTo(gray, CV_32F);
 	cv::cvtColor(mask_in, mask, CV_RGB2GRAY);
 	cv::Canny(mask, maskEdge, lowThreshold, lowThreshold * 3);
 	mask.convertTo(mask, CV_32S);
-	cv::imshow("mask edge", maskEdge);
-	cv::waitKey(1);
+	//cv::imshow("mask edge", maskEdge);
+	//cv::waitKey(1);
 	
 	int edge_count = 0;
 	float diff_text = 0, diff_centroid = 0, diff_normal = 0;
@@ -43,8 +44,8 @@ Vector3f& scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask_in, int width, int h
 			for (int i = startu; i < endu; i++ ) {
 				for (int j = startv; j < endv; j++) {
 					int index = i * width + j;
-					if (mask.at<int>(i,j)==0) {
-						textout += (int)gray.at<unsigned char>(i,j);
+					if (mask.at<int>(i,j)==0) { 
+						textout += (int)gray.at<float>(i,j);
 						centroid_out(0) += cloud->points[index].x;
 						centroid_out(1) += cloud->points[index].y;
 						centroid_out(2) += cloud->points[index].z;
@@ -54,7 +55,7 @@ Vector3f& scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask_in, int width, int h
 						count_out++;
 					}
 					else {
-						textin += (int)gray.at<unsigned char>(i,j);
+						textin += (int)gray.at<float>(i,j);
 						centroid_in(0) += cloud->points[index].x;
 						centroid_in(1) += cloud->points[index].y;
 						centroid_in(2) += cloud->points[index].z;
@@ -65,13 +66,19 @@ Vector3f& scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask_in, int width, int h
 					}
 				}
 			}
-			textout /= count_out;
-			centroid_out /= count_out;
-			normal_out /= count_out;
-			textin /= count_in;
-			centroid_in /= count_in;
-			normal_in /= count_in;
-			diff_text += (textout - textin) > 0 ? (textout - textin) : (textin - textout);
+			if (count_out) {
+				textout /= count_out;
+				centroid_out /= count_out;
+				normal_out /= count_out;
+			}
+			if (count_in) {
+				textin /= count_in;
+				centroid_in /= count_in;
+				normal_in /= count_in;
+			}
+			int textdiff= textout - textin;
+			if (textdiff < 0) textdiff = -textdiff;
+			diff_text += textdiff;
 			diff_centroid += (centroid_in - centroid_out).norm();
 			diff_normal += (normal_in - normal_out).norm();
 		}

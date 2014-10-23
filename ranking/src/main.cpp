@@ -28,6 +28,10 @@ float computeXYZNormal(const unsigned int *imgPtr, const float *dPtr, int width,
 					   pcl::PointCloud<pcl::PointXYZ>::Ptr cloud, pcl::PointCloud<pcl::Normal>::Ptr pNormal,
 					   vector<vector<unsigned> > &knn);
 
+void getMaskPoint(cv::Mat &gt, 
+				  pcl::PointCloud<pcl::PointXYZ>::Ptr cloud, pcl::PointCloud<pcl::Normal>::Ptr pNormal, vector<vector<unsigned int> > &kNN,
+				  pcl::PointCloud<pcl::PointXYZ>::Ptr region_cloud, pcl::PointCloud<pcl::Normal>::Ptr region_pNormal, pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered, vector<vector<unsigned int> > &region_kNN, 
+				  float NNradius);
 
 int main()
 {
@@ -60,10 +64,10 @@ int main()
 		cout << gtfns[i] << endl;
 		//imgs.push_back(rgb);
 		// visualize the loading
-		cv::imshow("depth",depth);
-		cv::imshow("rgb",rgb);
-		cv::imshow("ground truth",gt);
-		cv::waitKey(1);
+		//cv::imshow("depth",depth);
+		//cv::imshow("rgb",rgb);
+		//cv::imshow("ground truth",gt);
+		//cv::waitKey(1);
 
 		cout << "processing: " << i << "/" << imgfns.size() << endl;
 		auto c1 = rgb;
@@ -80,6 +84,32 @@ int main()
 		pcl::PointCloud<pcl::PointXYZ>::Ptr region_cloud(new pcl::PointCloud<pcl::PointXYZ>);
 		pcl::PointCloud<pcl::Normal>::Ptr region_pNormal(new pcl::PointCloud<pcl::Normal>);
 		vector<vector<unsigned int> > region_kNN;
+		pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered(new pcl::PointCloud<pcl::PointXYZ>);
+		getMaskPoint(gt, cloud, pNormal, kNN, region_cloud, region_pNormal, cloud_filtered, region_kNN, NNradius);
+		if (!region_cloud->points.size()) continue;
+
+		float smoothness = scoreSmoothness(region_cloud, cloud_filtered, region_pNormal, NNradius * 10, 8);
+		float gConvexity = scoreGlobalConvexity(cloud_filtered, NNradius);
+		float lConvexity = scoreLocalConvexity(region_cloud, cloud_filtered, region_pNormal, NNradius * 10);
+		Vector3f bDiff = scoreBoundaryProperty(rgb, gt, rgb.cols, rgb.rows, cloud, pNormal);
+		cout << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << endl;
+
+	}
+
+	cv::destroyAllWindows();
+	return 0;
+}
+
+
+void getMaskPoint(cv::Mat &gt, 
+				  pcl::PointCloud<pcl::PointXYZ>::Ptr cloud, 
+				  pcl::PointCloud<pcl::Normal>::Ptr pNormal, 
+				  vector<vector<unsigned int> > &kNN,
+				  pcl::PointCloud<pcl::PointXYZ>::Ptr region_cloud, 
+				  pcl::PointCloud<pcl::Normal>::Ptr region_pNormal, 
+				  pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered,
+				  vector<vector<unsigned int> > &region_kNN, float NNradius) {
+
 		int region_size = 0, region_index = 0;
 		for (int y=0; y<gt.rows; y++) {
 			for (int x=0; x<gt.cols; x++) {
@@ -89,11 +119,12 @@ int main()
 			}
 		}
 		cout << "region_size: " << region_size << endl;
-		if (!region_size) continue;
 
 		region_cloud->points.resize(region_size);
 		region_pNormal->points.resize(region_size);
 		region_kNN.resize(region_size);
+		if (!region_size) return;
+
 		for (int y=0; y<gt.rows; y++) {
 			for (int x=0; x<gt.cols; x++) {
 				if (gt.at<uchar>(y,x) == 0)
@@ -113,21 +144,10 @@ int main()
 
 		// Downsample the point cloud
 		pcl::VoxelGrid<pcl::PointXYZ> sor;
-		pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered(new pcl::PointCloud<pcl::PointXYZ>);
 		sor.setInputCloud (region_cloud);
 		sor.setLeafSize (NNradius*5, NNradius * 5, NNradius * 5);
 		sor.filter (*cloud_filtered);
 
-		float smoothness = scoreSmoothness(region_cloud, cloud_filtered, region_pNormal, NNradius * 10, 8);
-		float gConvexity = scoreGlobalConvexity(cloud_filtered, NNradius);
-		float lConvexity = scoreLocalConvexity(region_cloud, cloud_filtered, region_pNormal, NNradius * 10);
-		Vector3f bDiff = scoreBoundaryProperty(rgb, gt, rgb.cols, rgb.rows, cloud, pNormal);
-		cout << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << endl;
-
-	}
-
-	cv::destroyAllWindows();
-	return 0;
 }
 
 
