@@ -31,7 +31,7 @@ float randf(float a, float b);
 float scoreSmoothness(Cloud_t::Ptr cloud, Cloud_t::Ptr cloud_filtered, NormalCloud_t::Ptr ncloud, float NNradius, int NUMBINS);
 float scoreGlobalConvexity(Cloud_t::Ptr cloud, float NNradius);
 float scoreLocalConvexity(Cloud_t::Ptr cloud, Cloud_t::Ptr cloud_filtered, NormalCloud_t::Ptr ncloud, float NNradius);
-Vector3f& scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask, int width, int height,
+Vector3f scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask, int width, int height,
 							pcl::PointCloud<pcl::PointXYZ>::Ptr cloud, pcl::PointCloud<pcl::Normal>::Ptr pNormal);
 
 Mesh_t::Ptr mesh_subdivide_recursive( const Mesh_t::ConstPtr &mesh, float thr, int num_ori);

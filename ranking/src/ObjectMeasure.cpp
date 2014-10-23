@@ -13,7 +13,7 @@ float randf(float a, float b) {
 }
 
 
-Vector3f& scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask_in, int width, int height,
+Vector3f scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask_in, int width, int height,
 							pcl::PointCloud<pcl::PointXYZ>::Ptr cloud, pcl::PointCloud<pcl::Normal>::Ptr pNormal)
 {
 	cv::Mat maskEdge, gray, mask;
@@ -32,7 +32,7 @@ Vector3f& scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask_in, int width, int h
 	for (int u=0; u<height; u++) {
 		for (int v=0; v<width; v++) {
 			if (maskEdge.at<unsigned char>(u,v) == 0) continue;
-			edge_count ++;
+			edge_count++;
 			int startu = u - k < 0 ? 0 : u - k;
 			int endu = u + k > height ? height : u + k;
 			int startv = v - k < 0 ? 0 : v - k;
@@ -45,7 +45,7 @@ Vector3f& scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask_in, int width, int h
 				for (int j = startv; j < endv; j++) {
 					int index = i * width + j;
 					if (mask.at<int>(i,j)==0) { 
-						textout += (int)gray.at<float>(i,j);
+						textout += gray.at<float>(i,j);
 						centroid_out(0) += cloud->points[index].x;
 						centroid_out(1) += cloud->points[index].y;
 						centroid_out(2) += cloud->points[index].z;
@@ -55,7 +55,7 @@ Vector3f& scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask_in, int width, int h
 						count_out++;
 					}
 					else {
-						textin += (int)gray.at<float>(i,j);
+						textin += gray.at<float>(i,j);
 						centroid_in(0) += cloud->points[index].x;
 						centroid_in(1) += cloud->points[index].y;
 						centroid_in(2) += cloud->points[index].z;
@@ -66,12 +66,12 @@ Vector3f& scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask_in, int width, int h
 					}
 				}
 			}
-			if (count_out) {
+			if (count_out > 0) {
 				textout /= count_out;
 				centroid_out /= count_out;
 				normal_out /= count_out;
 			}
-			if (count_in) {
+			if (count_in > 0) {
 				textin /= count_in;
 				centroid_in /= count_in;
 				normal_in /= count_in;
@@ -80,13 +80,19 @@ Vector3f& scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask_in, int width, int h
 			if (textdiff < 0) textdiff = -textdiff;
 			diff_text += textdiff;
 			diff_centroid += (centroid_in - centroid_out).norm();
-			diff_normal += (normal_in - normal_out).norm();
+			if (normal_in.norm()!=0) normal_in.normalize();
+			if (normal_out.norm()!=0) normal_out.normalize();
+			if ((centroid_out - centroid_in).dot(normal_out) > 0)
+				diff_normal += (1 - normal_in.dot(normal_out)) * (1 - normal_in.dot(normal_out));
+			else
+				diff_normal += (1 - normal_in.dot(normal_out));
 		}
 	}
 	diff_text /= edge_count;
 	diff_centroid /= edge_count;
 	diff_normal /= edge_count;
-	Vector3f result(diff_text, diff_centroid,diff_normal);
+	Vector3f result;
+	result(0) = diff_text; result(1) = diff_centroid; result(2) = diff_normal;
 	return result;
 }
 
@@ -114,7 +120,17 @@ float scoreSmoothness(Cloud_t::Ptr cloud, Cloud_t::Ptr cloud_filtered, NormalClo
 		//Normal_t &n1= ncloud->points[i];
 		if (n1(0)==0 && n1(1)==0 && n1(2)==0)
 			continue;
-		Vector3f n2(0.5,0.5,0.5);
+		Vector3f n2;
+		if (n1(0) == 0.5 && n1(1) == 0.5 && n1(2) == 0.5) {
+			n2(0) = -0.5;
+			n2(1) = 0.5;
+			n2(2) = 0.5;
+		}
+		else {
+			n2(0) = 0.5;
+			n2(1) = 0.5;
+			n2(2) = 0.5;
+		}
 		//Normal_t n2(0.5, 0.5, 0.5);
 		float dot= n1.dot(n2); //n1.normal_x*n2.normal_x + n1.normal_y*n2.normal_y + n1.normal_z*n2.normal_z;
 		n2 = n2 - dot * n1;

@@ -204,6 +204,12 @@ float computeXYZNormal(const unsigned int *imgPtr, const float *dPtr, int width,
 			// compute the normal
 			float avgdist = 0;
 			size_t kEnd = dists.size() < 2*k ? dists.size() : 2*k;
+			if (kEnd < 6) {
+				pNormal->points[index].normal_x = 0;
+				pNormal->points[index].normal_y = 0;
+				pNormal->points[index].normal_z = 0;
+				continue;
+			}
 			MatrixXf np(kEnd/2,3);
 			for (int kk = 0; kk < kEnd; kk=kk+2) {
 				avgdist += dists[kk].dist;
