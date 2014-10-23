@@ -38,7 +38,7 @@ int main()
 	string basePath = "D:\\dataset\\RGBDsalient\\rgbnew\\";
 	string basePath2 = "D:\\dataset\\RGBDsalient\\depthnew\\";
 	//string outputPath = "D:\\dataset\\output\\scene_01\\";
-	auto ids = Func::Range(300, 1, 450);
+	auto ids = Func::Range(325, 1, 450);
 	auto imgfns = Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath, PrintNo(i,5), "-color", ".jpg"); });
 	auto dfns = Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath2, PrintNo(i,5), "-depth", ".png"); });
 	auto gtfns =  Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath, PrintNo(i,5), "-gt", ".jpg"); });

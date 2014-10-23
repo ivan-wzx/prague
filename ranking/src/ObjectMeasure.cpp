@@ -110,7 +110,6 @@ float scoreSmoothness(Cloud_t::Ptr cloud, Cloud_t::Ptr cloud_filtered, NormalClo
 	vector<float> dd;   // kNN distance
 	float Hs=0.0;
 
-
 	for(int i=0;i<N;i++) {
 		nntree.radiusSearch(cloud_filtered->points[i], NNradius, ix, dd);
 		if (ix.size()==0) continue;
@@ -141,7 +140,9 @@ float scoreSmoothness(Cloud_t::Ptr cloud, Cloud_t::Ptr cloud_filtered, NormalClo
 		// normalize the orthogonal vector
 		//float ddd = sqrt(n2.normal_x*n2.normal_x + n2.normal_y*n2.normal_y + n2.normal_z*n2.normal_z);
 		//n2.normal_x/=ddd; n2.normal_y/=ddd; n2.normal_z/=ddd; 
-		n2.normalize();
+		if (n2.norm()!=0) n2.normalize();
+		else
+			continue;
 
 		// find the second vector using cross product
 		Vector3f n3 = n1.cross(n2);
@@ -152,7 +153,7 @@ float scoreSmoothness(Cloud_t::Ptr cloud, Cloud_t::Ptr cloud_filtered, NormalClo
 
 		Point_t &p1= cloud->points[cur_pt];
 		vector<float> bins(NUMBINS, 1.0);
-		float binsum=0;
+		float binsum= NUMBINS;
 		//nntree.radiusSearch(i, NNradius, ix, dd);
 #pragma omp parallel for
 		for(int j=1;j<ix.size();j++) {
@@ -164,7 +165,7 @@ float scoreSmoothness(Cloud_t::Ptr cloud, Cloud_t::Ptr cloud_filtered, NormalClo
 			//float d= sqrt(a*a+b*b+c*c);
 			//a/=d;b/=d;c/=d;
 			Vector3f tmp(a,b,c);
-			tmp.normalize();
+			if (tmp.norm()!=0) tmp.normalize();
 
 			float dot1= n2.dot(tmp); //n2.normal_x*a + n2.normal_y*b + n2.normal_z*c;
 			float dot2= n3.dot(tmp); //n3.normal_x*a + n3.normal_y*b + n3.normal_z*c;
@@ -173,14 +174,16 @@ float scoreSmoothness(Cloud_t::Ptr cloud, Cloud_t::Ptr cloud_filtered, NormalClo
 			int binid= (int)((theta-0.001)*NUMBINS); // subbing 0.001 is an ugly hack but that's ok. It prevents binid=NUMBINS
 #pragma omp critical
 			{
-			bins[binid] += 1.0;
-			binsum += 1.0;
+				bins[binid] += 1.0;
+				binsum += 1.0;
 			}
 		}
 
 		float H=0.0;
 		for(int j=0;j<NUMBINS;j++) bins[j]/=binsum;
-		for(int j=0;j<NUMBINS;j++) H -= bins[j]*log(bins[j]);
+		for(int j=0;j<NUMBINS;j++) {
+			H -= bins[j]*log(bins[j]);
+		}
 		Hs += H;
 	}
 	return Hs/N; // high entropy = good.
