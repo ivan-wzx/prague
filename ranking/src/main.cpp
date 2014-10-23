@@ -33,8 +33,15 @@ void getMaskPoint(cv::Mat &gt,
 				  pcl::PointCloud<pcl::PointXYZ>::Ptr region_cloud, pcl::PointCloud<pcl::Normal>::Ptr region_pNormal, pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered, vector<vector<unsigned int> > &region_kNN, 
 				  float NNradius);
 
-int main()
+int main(int argc, char** argv)
 {
+	char* outputfilename;
+	if (argc == 2)
+		outputfilename = argv[1];
+	else
+		outputfilename = "output.txt";
+	ofstream output(outputfilename);
+
 	string basePath = "D:\\dataset\\RGBDsalient\\rgbnew\\";
 	string basePath2 = "D:\\dataset\\RGBDsalient\\depthnew\\";
 	//string outputPath = "D:\\dataset\\output\\scene_01\\";
@@ -92,10 +99,10 @@ int main()
 		float gConvexity = scoreGlobalConvexity(cloud_filtered, NNradius);
 		float lConvexity = scoreLocalConvexity(region_cloud, cloud_filtered, region_pNormal, NNradius * 10);
 		Vector3f bDiff = scoreBoundaryProperty(rgb, gt, rgb.cols, rgb.rows, cloud, pNormal);
-		cout << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << endl;
+		output << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << endl;
 
 	}
-
+	output.close();
 	cv::destroyAllWindows();
 	return 0;
 }

@@ -180,6 +180,7 @@ public:
 
 };
 
+
 // the class to provide some utility functions.
 // some global configurations are also put in this file.
 class Util {
@@ -201,6 +202,7 @@ public:
 	static int round(double r) { return (r > 0.0) ? (r + 0.5) : (r - 0.5); }
 	static int idx(int y, int x) { return y * Util::COLOR_WIDTH + x; }
 	static int idx(float y, float x) { return (int)(round(y) * Util::COLOR_WIDTH + round(x)); }
+
 	static std::vector<int> GetNeighbors(int i) {
 		int y = i / Util::COLOR_WIDTH, x = i % Util::COLOR_WIDTH;
 		return GetNeighbors(y, x);
@@ -354,7 +356,7 @@ public:
 		ofs.close();
 	}
 
-	static void WriteAllLinesToFile(const std::string &fn, const std::vector<std::string> &lines) {
+/*	static void WriteAllLinesToFile(const std::string &fn, const std::vector<std::string> &lines) {
 		std::ofstream ofs(fn);
 		if (!ofs) {
 			throw std::exception("Cannot open file.");
@@ -363,7 +365,7 @@ public:
 			ofs << line << std::endl;
 		}
 		ofs.close();
-	}
+	}*/
 
 	template<typename T>
 	static void VisualizeMatrix(const std::vector<T> &mat, int height, int width,
@@ -416,6 +418,8 @@ public:
 	}
 };
 
+
+/*
 namespace util3d{
 	using namespace std;
 	using namespace cv;
@@ -514,3 +518,4 @@ namespace util3d{
 		}
 	};
 }
+*/

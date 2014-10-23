@@ -23,6 +23,9 @@
 #include "opencv2/opencv.hpp"
 #include "opencv2/gpu/gpu.hpp"
 
+// Added changes by Zhixiang
+#include <pcl/point_types.h>
+
 /*
 #ifdef _DEBUG
 #pragma comment(lib, "opencv_core247d.lib")
