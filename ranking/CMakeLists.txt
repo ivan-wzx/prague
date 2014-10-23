@@ -1,0 +1,23 @@
+cmake_minimum_required(VERSION 2.8)
+
+project( RANKING )
+
+find_package(OpenMP REQUIRED)
+if (OPENMP_FOUND)
+	set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${OpenMP_C_FLAGS}")
+	set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
+endif()
+
+find_package( OpenCV REQUIRED )
+find_package(PCL 1.6 REQUIRED COMPONENTS common search surface filters)
+
+link_directories(${PCL_LIBRARY_DIRS})
+
+add_definitions(${PCL_DEFINITIONS})
+
+include_directories(include src ${PCL_INCLUDE_DIRS})
+
+file(GLOB RANKING_SRC_FILES "src/*.cpp")
+file(GLOB RANKING_HEADERS "src/*.h")
+add_executable( propRanking ${RANKING_SRC_FILES} ${RANKING_HEADERS})
+target_link_libraries( propRanking ${OpenCV_LIBS} ${PCL_LIBRARIES})
