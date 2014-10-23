@@ -131,96 +131,94 @@ int main()
 }
 
 
-float computeXYZNormal(const unsigned int *imgPtr, const float *dPtr, int width, int height,
-					   pcl::PointCloud<pcl::PointXYZ>::Ptr cloud, pcl::PointCloud<pcl::Normal>::Ptr pNormal,
-					   vector<vector<unsigned> > &kNN) {
+float computeXYZNormal(const unsigned int *imgPtr, const float *dPtr, int width, int height, pcl::PointCloud<pcl::PointXYZ>::Ptr cloud, pcl::PointCloud<pcl::Normal>::Ptr pNormal, vector<vector<unsigned> > &kNN) {
 
-						   int k = 10, pCount = 0;
-						   float avg_dist = 0.0;
-						   cloud->points.clear();
-						   cloud->points.resize(width*height);
-						   pNormal->points.clear();
-						   pNormal->points.resize(width*height);
-						   kNN.clear();
-						   kNN.resize(width*height);
+	int k = 10, pCount = 0;
+	float avg_dist = 0.0;
+	cloud->points.clear();
+	cloud->points.resize(width*height);
+	pNormal->points.clear();
+	pNormal->points.resize(width*height);
+	kNN.clear();
+	kNN.resize(width*height);
 
-						   for (int y = 0; y < height; y++) {
-							   for (int x = 0; x < width; x++) {
-								   // back project the points to 3D space to find out xyz coordinates
-								   int index = y * width + x;
-								   cloud->points[index].x = (x - width / 2) * dPtr[index] * Util::ZF * Util::XF;
-								   cloud->points[index].y = (y - height / 2) * dPtr[index] * Util::ZF * Util::YF;
-								   cloud->points[index].z = dPtr[index] * Util::ZF;
-							   }
-						   }
+	for (int y = 0; y < height; y++) {
+		for (int x = 0; x < width; x++) {
+			// back project the points to 3D space to find out xyz coordinates
+			int index = y * width + x;
+			cloud->points[index].x = (x - width / 2) * dPtr[index] * Util::ZF * Util::XF;
+			cloud->points[index].y = (y - height / 2) * dPtr[index] * Util::ZF * Util::YF;
+			cloud->points[index].z = dPtr[index] * Util::ZF;
+		}
+	}
 
 #pragma omp parallel for
-						   // normal vector
-						   for (int y = 0; y < height; y++) {
-							   int startv = y - k >= 0 ? y - k : 0;
-							   int endv = y + k < height ? y + k : height;
-							   for (int x = 0; x < width; x++) {
-								   int startu = x - k >= 0 ? x - k : 0;
-								   int endu = x + k < width ? x + k : width;
-								   int index = y * width + x;
-								   if (cloud->points[index].x==0 && cloud->points[index].y==0 && cloud->points[index].z==0) {
-									   pNormal->points[index].normal_x = 0;
-									   pNormal->points[index].normal_y = 0;
-									   pNormal->points[index].normal_z = 0;
-									   continue;
-								   }
-								   vector<distPair> dists((endu-startu)*(endv-startv));
-								   int ind = 0;
-								   for (int i = startu; i < endu; i++) {
-									   for (int j = startv; j < endv; j++) {
-										   int index2 = j * width + i;
-										   dists[ind++] = distPair(i, j, 
-											   sqrt((cloud->points[index].x - cloud->points[index2].x)*(cloud->points[index].x - cloud->points[index2].x)
-											   + (cloud->points[index].y - cloud->points[index2].y)*(cloud->points[index].y - cloud->points[index2].y)
-											   + (cloud->points[index].z - cloud->points[index2].z)*(cloud->points[index].z - cloud->points[index2].z)));
-									   }
-								   }
+	// normal vector
+	for (int y = 0; y < height; y++) {
+		int startv = y - k >= 0 ? y - k : 0;
+		int endv = y + k < height ? y + k : height;
+		for (int x = 0; x < width; x++) {
+			int startu = x - k >= 0 ? x - k : 0;
+			int endu = x + k < width ? x + k : width;
+			int index = y * width + x;
+			if (cloud->points[index].x==0 && cloud->points[index].y==0 && cloud->points[index].z==0) {
+				pNormal->points[index].normal_x = 0;
+				pNormal->points[index].normal_y = 0;
+				pNormal->points[index].normal_z = 0;
+				continue;
+			}
+			vector<distPair> dists((endu-startu)*(endv-startv));
+			int ind = 0;
+			for (int i = startu; i < endu; i++) {
+				for (int j = startv; j < endv; j++) {
+					int index2 = j * width + i;
+					dists[ind++] = distPair(i, j, 
+						sqrt((cloud->points[index].x - cloud->points[index2].x)*(cloud->points[index].x - cloud->points[index2].x)
+						+ (cloud->points[index].y - cloud->points[index2].y)*(cloud->points[index].y - cloud->points[index2].y)
+						+ (cloud->points[index].z - cloud->points[index2].z)*(cloud->points[index].z - cloud->points[index2].z)));
+				}
+			}
 
-								   sort(dists.begin(), dists.end(), compareDistPair);
+			sort(dists.begin(), dists.end(), compareDistPair);
 
-								   // compute the normal
-								   float avgdist = 0;
-								   size_t kEnd = dists.size() < 2*k ? dists.size() : 2*k;
-								   MatrixXf np(kEnd/2,3);
-								   for (int kk = 0; kk < kEnd; kk=kk+2) {
-									   avgdist += dists[kk].dist;
-									   int id = dists[kk].idx + (dists[kk].idy) * width;
-									   unsigned id2 = dists[kk/2].idx + (dists[kk/2].idy) * width;
-									   kNN[index].push_back(id2);
-									   np(kk/2,0) = cloud->points[id].x;
-									   np(kk/2,1) = cloud->points[id].y;
-									   np(kk/2,2) = cloud->points[id].z;
-								   }
-								   //MatrixXf centered_np = np;
-								   MatrixXf np_cov = np.adjoint() * np;
-								   SelfAdjointEigenSolver<MatrixXf> np_eig(np_cov);
-								   Vector3f normal = np_eig.eigenvectors().col(2);
-								   Vector3f pt = np.colwise().mean();
-								   if (normal.dot(-pt) < 0) // adjust the direction assume the viewpoint is always (0,0,0)
-									   normal = -normal;
-								   if (normal(0)==normal(0) && normal(1)==normal(1) && normal(2)==normal(2)) { // check for nan
-									   pNormal->points[index].normal_x = normal(0);
-									   pNormal->points[index].normal_y = normal(1);
-									   pNormal->points[index].normal_z = normal(2);
-								   }
-								   else
-								   {
-									   pNormal->points[index].normal_x = 0;
-									   pNormal->points[index].normal_y = 0;
-									   pNormal->points[index].normal_z = 0;
-								   }
+			// compute the normal
+			float avgdist = 0;
+			size_t kEnd = dists.size() < 2*k ? dists.size() : 2*k;
+			MatrixXf np(kEnd/2,3);
+			for (int kk = 0; kk < kEnd; kk=kk+2) {
+				avgdist += dists[kk].dist;
+				int id = dists[kk].idx + (dists[kk].idy) * width;
+				unsigned id2 = dists[kk/2].idx + (dists[kk/2].idy) * width;
+				kNN[index].push_back(id2);
+				np(kk/2,0) = cloud->points[id].x;
+				np(kk/2,1) = cloud->points[id].y;
+				np(kk/2,2) = cloud->points[id].z;
+			}
+			//MatrixXf centered_np = np;
+			MatrixXf np_cov = np.adjoint() * np;
+			SelfAdjointEigenSolver<MatrixXf> np_eig(np_cov);
+			Vector3f normal = np_eig.eigenvectors().col(2);
+			Vector3f pt = np.colwise().mean();
+			if (normal.dot(-pt) < 0) // adjust the direction assume the viewpoint is always (0,0,0)
+				normal = -normal;
+			if (normal(0)==normal(0) && normal(1)==normal(1) && normal(2)==normal(2)) { // check for nan
+				pNormal->points[index].normal_x = normal(0);
+				pNormal->points[index].normal_y = normal(1);
+				pNormal->points[index].normal_z = normal(2);
+			}
+			else
+			{
+				pNormal->points[index].normal_x = 0;
+				pNormal->points[index].normal_y = 0;
+				pNormal->points[index].normal_z = 0;
+			}
 #pragma omp critical
-								   {
-									   avg_dist += avgdist / (kEnd/2);
-									   pCount++;
-								   }
-							   }
-						   }
+			{
+				avg_dist += avgdist / (kEnd/2);
+				pCount++;
+			}
+		}
+	}
 
-						   return avg_dist / pCount;
+	return avg_dist / pCount;
 }
