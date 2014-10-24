@@ -204,13 +204,13 @@ float scoreGlobalConvexity(Cloud_t::Ptr cloud, float NNradius) {
 	// make a full Mesh_t out of it
 	Mesh_t::Ptr m (new Mesh_t);
 	m->polygons= polygons;
-	pcl::toROSMsg(*hull, m->cloud);
+	pcl::toPCLPointCloud2(*hull, m->cloud);
 
 	// subdivide it 
 	// 0.01 is not really a free parameter. The smaller the better and 1.5cm is reasonable.
 	Mesh_t::Ptr msub= mesh_subdivide_recursive(m, NNradius, cloud->points.size()*5); 
 	Cloud_t::Ptr verts(new Cloud_t);
-	pcl::fromROSMsg(msub->cloud, *verts);
+	pcl::fromPCLPointCloud2(msub->cloud, *verts);
 
 	// calculate alignment from object to hull
 	float overlap= cloudAlignmentScoreDense(cloud, verts);
@@ -283,7 +283,7 @@ Mesh_t::Ptr mesh_subdivide( const Mesh_t::ConstPtr &mesh, float thr) {
 
 	// unfold mesh, which is stored as ros message
 	Cloud_t::Ptr pcl_cloud (new Cloud_t);
-	pcl::fromROSMsg( mesh->cloud, *pcl_cloud );
+	pcl::fromPCLPointCloud2( mesh->cloud, *pcl_cloud );
 	vector<pcl::Vertices> toadd;
 	int processed= 0;
 	for(size_t i=0;i<mesh->polygons.size();i++) {
@@ -403,7 +403,7 @@ Mesh_t::Ptr mesh_subdivide( const Mesh_t::ConstPtr &mesh, float thr) {
 	// Also copy over the new cloud of points to new mesh
 	pcl_cloud->width= pcl_cloud->points.size();
 	pcl_cloud->height= 1;
-	pcl::toROSMsg( *pcl_cloud, meshout->cloud );
+	pcl::toPCLPointCloud2( *pcl_cloud, meshout->cloud );
 	return meshout;
 
 }

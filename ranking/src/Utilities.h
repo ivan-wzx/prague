@@ -3,6 +3,8 @@
 #include "stdafx.h"
 #include <cmath>
 
+using namespace std;
+
 // some syntax sugar for easier functional programming in C++ 11
 class Func {
 public:
@@ -99,7 +101,7 @@ public:
 
 	template<typename TIn>
 	static size_t ArgMin(const std::vector<TIn> &in) {
-		if (in.empty()) throw runtime_error("No element in the sequence.");
+		//if (in.empty()) throw runtime_error("No element in the sequence.");
 		size_t mini = 0;
 		for (size_t i = 1; i < in.size(); i++) {
 			if (in[i] < in[mini]) {
@@ -116,7 +118,7 @@ public:
 
 	template<typename TIn, typename TOut>
 	static size_t ArgMax(const std::vector<TIn> &in, const std::function<TOut(TIn)> f) {
-		if (in.empty()) throw runtime_error("No element in the sequence.");
+		//if (in.empty()) throw runtime_error("No element in the sequence.");
 		auto values = Map<TIn, TOut>(in, f);
 		size_t maxi = 0;
 		for (size_t i = 1; i < in.size(); i++) {
@@ -137,7 +139,7 @@ public:
 		return def;
 	}
 
-	template<typename TIn, typename TOut>
+	/*template<typename TIn, typename TOut>
 	static std::vector<TOut> Zip(const std::vector<TIn> &in1, const std::vector<TIn> &in2, std::function<TOut(TIn, TIn)> f) {
 		if (in1.size() != in2.size()) {
 			throw exception("Inconsistent size.");
@@ -147,7 +149,7 @@ public:
 			result[i] = f(in1[i], in2[i]);
 		}
 		return result;
-	}
+	}*/
 
 	template<typename T>
 	static std::vector<T> Unique(const std::vector<T> &in) {
@@ -226,7 +228,7 @@ public:
 	}
 
 	// read in a binary depth file and parse it into a OpenCV matrix
-	static cv::Mat ReadDepth(std::string fn) {
+	/*static cv::Mat ReadDepth(std::string fn) {
 		// read in the file content
 		std::ifstream ifs(fn, std::ios::binary);
 		if (!ifs) throw std::runtime_error("File cannot be opened.");
@@ -265,7 +267,7 @@ public:
 			throw std::runtime_error("Cannot read image.");
 		}
 		return result;
-	}
+	}*/
 
 	static void RGB2ARGB(cv::Mat &src) {
 		cvtColor(src, src, CV_RGB2BGRA);
@@ -289,7 +291,7 @@ public:
 		cvtColor(src, src, CV_BGRA2RGB);
 	}
 
-	template<typename T>
+	/*template<typename T>
 	static std::vector<T> ReadAllBytesFromFile(const std::string &fn, size_t size) {
 		std::vector<T> result(size);
 		std::ifstream ifs(fn, std::ios::binary);
@@ -299,7 +301,7 @@ public:
 		ifs.read((char *)&result[0], sizeof(T)* size);
 		ifs.close();
 		return result;
-	}
+	}*/
 
 	template<typename T1>
 	static std::string Print(T1 a) {
@@ -337,7 +339,7 @@ public:
 		return ss.str();
 	}
 
-	template<typename T>
+	/*template<typename T>
 	static void WriteAllBytesToFile(const std::string &fn, const std::vector<T> &vec) {
 		ofstream ofs(fn, ios::binary);
 		if (!ofs) {
@@ -354,7 +356,7 @@ public:
 		}
 		ofs << content << std::endl;
 		ofs.close();
-	}
+	}*/
 
 /*	static void WriteAllLinesToFile(const std::string &fn, const std::vector<std::string> &lines) {
 		std::ofstream ofs(fn);

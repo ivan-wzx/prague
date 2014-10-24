@@ -5,7 +5,7 @@
 #include <stdio.h> //included for use of rand()
 #include "stdafx.h"
 
-#include <opencv2\imgproc\imgproc.hpp>
+#include <opencv2/imgproc/imgproc.hpp>
 
 //#include <pcl/point_types.h>
 #include <pcl/PolygonMesh.h>

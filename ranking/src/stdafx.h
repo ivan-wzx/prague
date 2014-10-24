@@ -1,4 +1,5 @@
-#pragma once
+#ifndef STDAFX_H
+#define STDAFX_H
 
 #include <iomanip>
 #include <string>
@@ -25,6 +26,7 @@
 
 // Added changes by Zhixiang
 #include <pcl/point_types.h>
+#include <eigen3/Eigen/Dense>
 
 /*
 #ifdef _DEBUG
@@ -74,4 +76,6 @@
 
 #if defined(SHOWPIC) && !defined(HALFRES)
 #error("Incompatible configuration")
+#endif
+
 #endif
