@@ -17,6 +17,9 @@ link_directories(${PCL_LIBRARY_DIRS})
 
 add_definitions(${PCL_DEFINITIONS})
 
+set(CMAKE_CXX_FLAGS_RELEASE "-O3")
+set(CMAKE_BUILD_TYPE Release)
+
 include_directories(include src ${PCL_INCLUDE_DIRS} ${OPENCV_INCLUDE_DIR})
 
 file(GLOB RANKING_SRC_FILES "src/*.cpp")
