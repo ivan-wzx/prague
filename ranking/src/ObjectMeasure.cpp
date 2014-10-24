@@ -66,6 +66,8 @@ Vector3f scoreBoundaryProperty(cv::Mat &rgb, cv::Mat &mask_in, int width, int he
 					}
 				}
 			}
+			if (count_out == 0 || count_in == 0)
+				continue;
 			if (count_out > 0) {
 				textout /= count_out;
 				centroid_out /= count_out;

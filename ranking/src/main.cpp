@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Utilities.h"
+#include "dirent.h"
 #include <omp.h>
 #include "ObjectMeasure.h"
 
@@ -33,6 +34,13 @@ void getMaskPoint(cv::Mat &gt,
 				  pcl::PointCloud<pcl::PointXYZ>::Ptr region_cloud, pcl::PointCloud<pcl::Normal>::Ptr region_pNormal, pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered, vector<vector<unsigned int> > &region_kNN, 
 				  float NNradius);
 
+enum SAMPLE_TYPE {
+	POSITIVE,
+	NEGATIVE
+};
+
+#define SAMPLE NEGATIVE
+
 int main(int argc, char** argv)
 {
 	char* outputfilename;
@@ -44,65 +52,182 @@ int main(int argc, char** argv)
 
 	string basePath = "D:\\dataset\\RGBDsalient\\rgbnew\\";
 	string basePath2 = "D:\\dataset\\RGBDsalient\\depthnew\\";
-	//string outputPath = "D:\\dataset\\output\\scene_01\\";
-	auto ids = Func::Range(1, 1, 947);
-	auto imgfns = Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath, PrintNo(i,5), "-color", ".jpg"); });
-	auto dfns = Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath2, PrintNo(i,5), "-depth", ".png"); });
-	auto gtfns =  Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath, PrintNo(i,5), "-gt", ".jpg"); });
-	if (imgfns.size() != dfns.size() || dfns.size() != gtfns.size()) {
-		cerr << "files count not the same!" << endl;
-		return -1;
-	}
+	string negPath = "D:\\dataset\\RGBDsalient\\negative\\rgbd\\";
 
-	// load the image and depth files
-	//vector<Mat> depths, imgs;
-	for (unsigned i = 0; i < imgfns.size(); i++) {
-		cv::Mat depth = cv::imread(dfns[i], CV_LOAD_IMAGE_ANYDEPTH | CV_LOAD_IMAGE_ANYCOLOR );
-		/* for (unsigned u=0; u<depth.rows; u++)
-		for (unsigned v=0; v<depth.cols; v++)
-		depth.at<short>(u,v) = depth.at<short>(u,v) >> 3; */
-		depth.convertTo(depth, CV_32F);
-		depth /= 1000.0f;
-		//depths.push_back(depth);
-		cv::Mat rgb = cv::imread(imgfns[i]);
-		if (rgb.empty()) continue;
-		cv::Mat gt = cv::imread(gtfns[i]);
-		if (gt.empty()) continue;
-		cout << gtfns[i] << endl;
-		//imgs.push_back(rgb);
-		// visualize the loading
-		//cv::imshow("depth",depth);
-		//cv::imshow("rgb",rgb);
-		//cv::imshow("ground truth",gt);
-		//cv::waitKey(1);
+	switch (SAMPLE) {
+	case POSITIVE : {
 
-		cout << "processing: " << i << "/" << imgfns.size() << endl;
-		auto c1 = rgb;
-		unsigned int *imgPtr = (unsigned int *)c1.data;
-		auto dPtr = (const float*)depth.data;
+		auto ids = Func::Range(1, 1, 1000);
+		auto imgfns = Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath, PrintNo(i,5), "-color", ".jpg"); });
+		auto dfns = Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath2, PrintNo(i,5), "-depth", ".png"); });
+		auto gtfns =  Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath, PrintNo(i,5), "-gt", ".jpg"); });
+		if (imgfns.size() != dfns.size() || dfns.size() != gtfns.size()) {
+			cerr << "files count not the same!" << endl;
+			return -1;
+		}
 
-		/* Test ranking */
+		// load the image and depth files
+		//vector<Mat> depths, imgs;
+		for (unsigned i = 0; i < imgfns.size(); i++) {
+			cv::Mat depth = cv::imread(dfns[i], CV_LOAD_IMAGE_ANYDEPTH | CV_LOAD_IMAGE_ANYCOLOR );
+			/* for (unsigned u=0; u<depth.rows; u++)
+			for (unsigned v=0; v<depth.cols; v++)
+			depth.at<short>(u,v) = depth.at<short>(u,v) >> 3; */
+			depth.convertTo(depth, CV_32F);
+			depth /= 1000.0f;
+			//depths.push_back(depth);
+			cv::Mat rgb = cv::imread(imgfns[i]);
+			if (rgb.empty()) continue;
+			cv::Mat gt = cv::imread(gtfns[i]);
+			if (gt.empty()) continue;
+			cout << gtfns[i] << endl;
+			//imgs.push_back(rgb);
+			// visualize the loading
+			//cv::imshow("depth",depth);
+			//cv::imshow("rgb",rgb);
+			//cv::imshow("ground truth",gt);
+			//cv::waitKey(1);
+
+			cout << "processing: " << i << "/" << imgfns.size() << endl;
+			auto c1 = rgb;
+			unsigned int *imgPtr = (unsigned int *)c1.data;
+			auto dPtr = (const float*)depth.data;
+
+			/* Test ranking */
+			pcl::PointCloud<pcl::PointXYZ>::Ptr cloud(new pcl::PointCloud<pcl::PointXYZ>);
+			pcl::PointCloud<pcl::Normal>::Ptr pNormal(new pcl::PointCloud<pcl::Normal>);
+			vector<vector<unsigned int> > kNN;
+			float NNradius = computeXYZNormal(imgPtr, dPtr, c1.cols, c1.rows, cloud, pNormal, kNN);
+			cout << "radius: " << NNradius << endl;
+
+			pcl::PointCloud<pcl::PointXYZ>::Ptr region_cloud(new pcl::PointCloud<pcl::PointXYZ>);
+			pcl::PointCloud<pcl::Normal>::Ptr region_pNormal(new pcl::PointCloud<pcl::Normal>);
+			vector<vector<unsigned int> > region_kNN;
+			pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered(new pcl::PointCloud<pcl::PointXYZ>);
+			getMaskPoint(gt, cloud, pNormal, kNN, region_cloud, region_pNormal, cloud_filtered, region_kNN, NNradius);
+			if (region_cloud->points.size()<100) continue;
+			if (cloud_filtered->points.size()<10) continue;
+
+			float smoothness = scoreSmoothness(region_cloud, cloud_filtered, region_pNormal, NNradius * 10, 8);
+			float gConvexity = scoreGlobalConvexity(cloud_filtered, NNradius);
+			float lConvexity = scoreLocalConvexity(region_cloud, cloud_filtered, region_pNormal, NNradius * 10);
+			Vector3f bDiff = scoreBoundaryProperty(rgb, gt, rgb.cols, rgb.rows, cloud, pNormal);
+			output << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << endl;
+
+		}
+		break;
+					}
+
+	case NEGATIVE : {
+		DIR* trainingDir = opendir(negPath.c_str());
+		string prev_file_no;
+		cv::Mat rgb, depth;
 		pcl::PointCloud<pcl::PointXYZ>::Ptr cloud(new pcl::PointCloud<pcl::PointXYZ>);
 		pcl::PointCloud<pcl::Normal>::Ptr pNormal(new pcl::PointCloud<pcl::Normal>);
 		vector<vector<unsigned int> > kNN;
-		float NNradius = computeXYZNormal(imgPtr, dPtr, c1.cols, c1.rows, cloud, pNormal, kNN);
-		cout << "radius: " << NNradius << endl;
+		float NNradius = 0.0;
 
-		pcl::PointCloud<pcl::PointXYZ>::Ptr region_cloud(new pcl::PointCloud<pcl::PointXYZ>);
-		pcl::PointCloud<pcl::Normal>::Ptr region_pNormal(new pcl::PointCloud<pcl::Normal>);
-		vector<vector<unsigned int> > region_kNN;
-		pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered(new pcl::PointCloud<pcl::PointXYZ>);
-		getMaskPoint(gt, cloud, pNormal, kNN, region_cloud, region_pNormal, cloud_filtered, region_kNN, NNradius);
-		if (!region_cloud->points.size()) continue;
-		if (cloud_filtered->points.size()<100) continue;
+		if (trainingDir) {
+			struct dirent* mFile;
+			while ((mFile = readdir(trainingDir)) != NULL) {
+				if (strcmp(mFile->d_name, ".") == 0) continue;
+				if (strcmp(mFile->d_name, "..") == 0) continue;
 
-		float smoothness = scoreSmoothness(region_cloud, cloud_filtered, region_pNormal, NNradius * 10, 8);
-		float gConvexity = scoreGlobalConvexity(cloud_filtered, NNradius);
-		float lConvexity = scoreLocalConvexity(region_cloud, cloud_filtered, region_pNormal, NNradius * 10);
-		Vector3f bDiff = scoreBoundaryProperty(rgb, gt, rgb.cols, rgb.rows, cloud, pNormal);
-		output << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << endl;
+				string cur_file_no(mFile->d_name, 5);
+				if (prev_file_no.compare(cur_file_no) != 0) {
 
+					prev_file_no = cur_file_no;
+					string maskfilename(mFile->d_name);
+					auto imgfn = Util::Print(basePath, prev_file_no, "-color", ".jpg");
+					auto dfn = Util::Print(basePath2, prev_file_no, "-depth", ".png"); 
+					auto gtfn =  Util::Print(negPath, maskfilename);
+
+					if (!depth.empty())
+						depth.release();
+					if (!rgb.empty())
+						rgb.release();
+					depth = cv::imread(dfn, CV_LOAD_IMAGE_ANYDEPTH | CV_LOAD_IMAGE_ANYCOLOR );
+					depth.convertTo(depth, CV_32F);
+					depth /= 1000.0f;
+					rgb = cv::imread(imgfn);
+					if (rgb.empty()) continue;
+					cv::Mat gt = cv::imread(gtfn);
+					if (gt.empty()) continue;
+					cout << gtfn << endl;
+
+					// feature extraction
+					auto c1 = rgb;
+					unsigned int *imgPtr = (unsigned int *)c1.data;
+					auto dPtr = (const float*)depth.data;
+
+					cloud->points.clear();
+					pNormal->points.clear();
+					kNN.clear();
+					NNradius = computeXYZNormal(imgPtr, dPtr, c1.cols, c1.rows, cloud, pNormal, kNN);
+					cout << "radius: " << NNradius << endl;
+
+					pcl::PointCloud<pcl::PointXYZ>::Ptr region_cloud(new pcl::PointCloud<pcl::PointXYZ>);
+					pcl::PointCloud<pcl::Normal>::Ptr region_pNormal(new pcl::PointCloud<pcl::Normal>);
+					vector<vector<unsigned int> > region_kNN;
+					pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered(new pcl::PointCloud<pcl::PointXYZ>);
+					getMaskPoint(gt, cloud, pNormal, kNN, region_cloud, region_pNormal, cloud_filtered, region_kNN, NNradius);
+					if (region_cloud->points.size()<100) continue;
+					if (cloud_filtered->points.size()<10) continue;
+
+					float smoothness = scoreSmoothness(region_cloud, cloud_filtered, region_pNormal, NNradius * 10, 8);
+					float gConvexity = scoreGlobalConvexity(cloud_filtered, NNradius);
+					float lConvexity = scoreLocalConvexity(region_cloud, cloud_filtered, region_pNormal, NNradius * 10);
+					Vector3f bDiff = scoreBoundaryProperty(rgb, gt, rgb.cols, rgb.rows, cloud, pNormal);
+					output << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << endl;
+
+				}
+				else {
+					string maskfilename(mFile->d_name);
+					auto imgfn = Util::Print(basePath, prev_file_no, "-color", ".jpg");
+					auto dfn = Util::Print(basePath2, prev_file_no, "-depth", ".png"); 
+					auto gtfn =  Util::Print(negPath, maskfilename);
+
+					if (depth.empty())
+						continue;
+					if (rgb.empty())
+						continue;
+					cv::Mat gt = cv::imread(gtfn);
+					if (gt.empty()) continue;
+					cout << gtfn << endl;
+
+					// feature extraction
+					auto c1 = rgb;
+					unsigned int *imgPtr = (unsigned int *)c1.data;
+					auto dPtr = (const float*)depth.data;
+
+					if (cloud->points.size() == 0 || pNormal->points.size() == 0 || kNN.size() == 0)
+						continue;
+					if (cloud->points.size() != pNormal->points.size() || pNormal->points.size() != kNN.size())
+						continue;
+					cout << "radius: " << NNradius << endl;
+
+					pcl::PointCloud<pcl::PointXYZ>::Ptr region_cloud(new pcl::PointCloud<pcl::PointXYZ>);
+					pcl::PointCloud<pcl::Normal>::Ptr region_pNormal(new pcl::PointCloud<pcl::Normal>);
+					vector<vector<unsigned int> > region_kNN;
+					pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered(new pcl::PointCloud<pcl::PointXYZ>);
+					getMaskPoint(gt, cloud, pNormal, kNN, region_cloud, region_pNormal, cloud_filtered, region_kNN, NNradius);
+					if (region_cloud->points.size()<100) continue;
+					if (cloud_filtered->points.size()<10) continue;
+
+					float smoothness = scoreSmoothness(region_cloud, cloud_filtered, region_pNormal, NNradius * 10, 8);
+					float gConvexity = scoreGlobalConvexity(cloud_filtered, NNradius);
+					float lConvexity = scoreLocalConvexity(region_cloud, cloud_filtered, region_pNormal, NNradius * 10);
+					Vector3f bDiff = scoreBoundaryProperty(rgb, gt, rgb.cols, rgb.rows, cloud, pNormal);
+					output << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << endl;
+
+				} // end of else (of switching between rgb/depth file)
+			} // end of scanning the folder
+		} // end of if (the folder is openable)
+
+		break;
+					}
 	}
+
 	output.close();
 	cv::destroyAllWindows();
 	return 0;
@@ -118,43 +243,43 @@ void getMaskPoint(cv::Mat &gt,
 				  pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered,
 				  vector<vector<unsigned int> > &region_kNN, float NNradius) {
 
-		int region_size = 0, region_index = 0;
-		for (int y=0; y<gt.rows; y++) {
-			for (int x=0; x<gt.cols; x++) {
-				if (gt.at<uchar>(y,x) == 0)
-					continue;
-				region_size++;
-			}
-		}
-		cout << "region_size: " << region_size << endl;
+					  int region_size = 0, region_index = 0;
+					  for (int y=0; y<gt.rows; y++) {
+						  for (int x=0; x<gt.cols; x++) {
+							  if (gt.at<uchar>(y,x) == 0)
+								  continue;
+							  region_size++;
+						  }
+					  }
+					  cout << "region_size: " << region_size << endl;
 
-		region_cloud->points.resize(region_size);
-		region_pNormal->points.resize(region_size);
-		region_kNN.resize(region_size);
-		if (!region_size) return;
+					  region_cloud->points.resize(region_size);
+					  region_pNormal->points.resize(region_size);
+					  region_kNN.resize(region_size);
+					  if (!region_size) return;
 
-		for (int y=0; y<gt.rows; y++) {
-			for (int x=0; x<gt.cols; x++) {
-				if (gt.at<uchar>(y,x) == 0)
-					continue;
-				int index = y * gt.cols + x;
-				region_cloud->points[region_index].x = cloud->points[index].x;
-				region_cloud->points[region_index].y = cloud->points[index].y;
-				region_cloud->points[region_index].z = cloud->points[index].z;
-				region_pNormal->points[region_index].normal_x = pNormal->points[index].normal_x;
-				region_pNormal->points[region_index].normal_y = pNormal->points[index].normal_y;
-				region_pNormal->points[region_index].normal_z = pNormal->points[index].normal_z;
-				for (unsigned t=0; t<kNN[index].size(); t++)
-					region_kNN[region_index].push_back(kNN[index][t]);
-				region_index++;
-			}
-		}
+					  for (int y=0; y<gt.rows; y++) {
+						  for (int x=0; x<gt.cols; x++) {
+							  if (gt.at<uchar>(y,x) == 0)
+								  continue;
+							  int index = y * gt.cols + x;
+							  region_cloud->points[region_index].x = cloud->points[index].x;
+							  region_cloud->points[region_index].y = cloud->points[index].y;
+							  region_cloud->points[region_index].z = cloud->points[index].z;
+							  region_pNormal->points[region_index].normal_x = pNormal->points[index].normal_x;
+							  region_pNormal->points[region_index].normal_y = pNormal->points[index].normal_y;
+							  region_pNormal->points[region_index].normal_z = pNormal->points[index].normal_z;
+							  for (unsigned t=0; t<kNN[index].size(); t++)
+								  region_kNN[region_index].push_back(kNN[index][t]);
+							  region_index++;
+						  }
+					  }
 
-		// Downsample the point cloud
-		pcl::VoxelGrid<pcl::PointXYZ> sor;
-		sor.setInputCloud (region_cloud);
-		sor.setLeafSize (NNradius*5, NNradius * 5, NNradius * 5);
-		sor.filter (*cloud_filtered);
+					  // Downsample the point cloud
+					  pcl::VoxelGrid<pcl::PointXYZ> sor;
+					  sor.setInputCloud (region_cloud);
+					  sor.setLeafSize (NNradius*5, NNradius * 5, NNradius * 5);
+					  sor.filter (*cloud_filtered);
 
 }
 
