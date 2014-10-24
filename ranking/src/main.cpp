@@ -50,9 +50,9 @@ int main(int argc, char** argv)
 		outputfilename = "output.txt";
 	ofstream output(outputfilename);
 
-	string basePath = "D:\\dataset\\RGBDsalient\\rgbnew\\";
-	string basePath2 = "D:\\dataset\\RGBDsalient\\depthnew\\";
-	string negPath = "D:\\dataset\\RGBDsalient\\negative\\rgbd\\";
+	string basePath = "/home/ivanwzx/Documents/RGBDsalient/rgbnew/";
+	string basePath2 = "/home/ivanwzx/Documents/RGBDsalient/depthnew/";
+	string negPath = "/home/ivanwzx/Documents/RGBDsalient/negative/rgbd/";
 
 	switch (SAMPLE) {
 	case POSITIVE : {
@@ -119,7 +119,13 @@ int main(int argc, char** argv)
 					}
 
 	case NEGATIVE : {
-		DIR* trainingDir = opendir(negPath.c_str());
+		struct dirent **mFileList;
+		int n, nn = 0;
+		n = scandir(negPath.c_str(), &mFileList, 0, alphasort);
+		while(nn<n) {
+			cout << mFileList[nn]->d_name << endl;
+
+		//DIR* trainingDir = opendir(negPath.c_str());
 		string prev_file_no;
 		cv::Mat rgb, depth;
 		pcl::PointCloud<pcl::PointXYZ>::Ptr cloud(new pcl::PointCloud<pcl::PointXYZ>);
@@ -127,17 +133,19 @@ int main(int argc, char** argv)
 		vector<vector<unsigned int> > kNN;
 		float NNradius = 0.0;
 
-		if (trainingDir) {
-			struct dirent* mFile;
-			while ((mFile = readdir(trainingDir)) != NULL) {
-				if (strcmp(mFile->d_name, ".") == 0) continue;
-				if (strcmp(mFile->d_name, "..") == 0) continue;
+		//if (trainingDir) {
+		//	struct dirent *mFile;
+			
+				
+		//	while ((mFile = readdir(trainingDir)) != NULL) {
+				if (strcmp(mFileList[nn]->d_name, ".") == 0) {nn++;continue;}
+				if (strcmp(mFileList[nn]->d_name, "..") == 0) {nn++;continue;}
 
-				string cur_file_no(mFile->d_name, 5);
+				string cur_file_no(mFileList[nn]->d_name, 5);
 				if (prev_file_no.compare(cur_file_no) != 0) {
 
 					prev_file_no = cur_file_no;
-					string maskfilename(mFile->d_name);
+					string maskfilename(mFileList[nn]->d_name);
 					auto imgfn = Util::Print(basePath, prev_file_no, "-color", ".jpg");
 					auto dfn = Util::Print(basePath2, prev_file_no, "-depth", ".png"); 
 					auto gtfn =  Util::Print(negPath, maskfilename);
@@ -150,9 +158,9 @@ int main(int argc, char** argv)
 					depth.convertTo(depth, CV_32F);
 					depth /= 1000.0f;
 					rgb = cv::imread(imgfn);
-					if (rgb.empty()) continue;
+					if (rgb.empty()) {nn++;continue;}
 					cv::Mat gt = cv::imread(gtfn);
-					if (gt.empty()) continue;
+					if (gt.empty()) {nn++;continue;}
 					cout << gtfn << endl;
 
 					// feature extraction
@@ -171,8 +179,8 @@ int main(int argc, char** argv)
 					vector<vector<unsigned int> > region_kNN;
 					pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered(new pcl::PointCloud<pcl::PointXYZ>);
 					getMaskPoint(gt, cloud, pNormal, kNN, region_cloud, region_pNormal, cloud_filtered, region_kNN, NNradius);
-					if (region_cloud->points.size()<100) continue;
-					if (cloud_filtered->points.size()<10) continue;
+					if (region_cloud->points.size()<100) {nn++;continue;}
+					if (cloud_filtered->points.size()<10) {nn++;continue;}
 
 					float smoothness = scoreSmoothness(region_cloud, cloud_filtered, region_pNormal, NNradius * 10, 8);
 					float gConvexity = scoreGlobalConvexity(cloud_filtered, NNradius);
@@ -182,17 +190,15 @@ int main(int argc, char** argv)
 
 				}
 				else {
-					string maskfilename(mFile->d_name);
+					string maskfilename(mFileList[nn]->d_name);
 					auto imgfn = Util::Print(basePath, prev_file_no, "-color", ".jpg");
 					auto dfn = Util::Print(basePath2, prev_file_no, "-depth", ".png"); 
 					auto gtfn =  Util::Print(negPath, maskfilename);
 
-					if (depth.empty())
-						continue;
-					if (rgb.empty())
-						continue;
+					if (depth.empty()) {nn++;continue;}
+					if (rgb.empty()) {nn++;continue;}
 					cv::Mat gt = cv::imread(gtfn);
-					if (gt.empty()) continue;
+					if (gt.empty()) {nn++;continue;}
 					cout << gtfn << endl;
 
 					// feature extraction
@@ -201,9 +207,9 @@ int main(int argc, char** argv)
 					auto dPtr = (const float*)depth.data;
 
 					if (cloud->points.size() == 0 || pNormal->points.size() == 0 || kNN.size() == 0)
-						continue;
+						{nn++;continue;}
 					if (cloud->points.size() != pNormal->points.size() || pNormal->points.size() != kNN.size())
-						continue;
+						{nn++;continue;}
 					cout << "radius: " << NNradius << endl;
 
 					pcl::PointCloud<pcl::PointXYZ>::Ptr region_cloud(new pcl::PointCloud<pcl::PointXYZ>);
@@ -211,8 +217,8 @@ int main(int argc, char** argv)
 					vector<vector<unsigned int> > region_kNN;
 					pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered(new pcl::PointCloud<pcl::PointXYZ>);
 					getMaskPoint(gt, cloud, pNormal, kNN, region_cloud, region_pNormal, cloud_filtered, region_kNN, NNradius);
-					if (region_cloud->points.size()<100) continue;
-					if (cloud_filtered->points.size()<10) continue;
+					if (region_cloud->points.size()<100) {nn++;continue;}
+					if (cloud_filtered->points.size()<10) {nn++;continue;}
 
 					float smoothness = scoreSmoothness(region_cloud, cloud_filtered, region_pNormal, NNradius * 10, 8);
 					float gConvexity = scoreGlobalConvexity(cloud_filtered, NNradius);
@@ -221,8 +227,9 @@ int main(int argc, char** argv)
 					output << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << endl;
 
 				} // end of else (of switching between rgb/depth file)
+				nn++;
 			} // end of scanning the folder
-		} // end of if (the folder is openable)
+		//} // end of if (the folder is openable)
 
 		break;
 					}
