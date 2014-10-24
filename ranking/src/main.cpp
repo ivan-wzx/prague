@@ -45,7 +45,7 @@ int main(int argc, char** argv)
 	string basePath = "D:\\dataset\\RGBDsalient\\rgbnew\\";
 	string basePath2 = "D:\\dataset\\RGBDsalient\\depthnew\\";
 	//string outputPath = "D:\\dataset\\output\\scene_01\\";
-	auto ids = Func::Range(325, 1, 450);
+	auto ids = Func::Range(1, 1, 947);
 	auto imgfns = Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath, PrintNo(i,5), "-color", ".jpg"); });
 	auto dfns = Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath2, PrintNo(i,5), "-depth", ".png"); });
 	auto gtfns =  Func::Map<int, string>(ids, [&](int i) { return Util::Print(basePath, PrintNo(i,5), "-gt", ".jpg"); });
@@ -94,6 +94,7 @@ int main(int argc, char** argv)
 		pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_filtered(new pcl::PointCloud<pcl::PointXYZ>);
 		getMaskPoint(gt, cloud, pNormal, kNN, region_cloud, region_pNormal, cloud_filtered, region_kNN, NNradius);
 		if (!region_cloud->points.size()) continue;
+		if (cloud_filtered->points.size()<100) continue;
 
 		float smoothness = scoreSmoothness(region_cloud, cloud_filtered, region_pNormal, NNradius * 10, 8);
 		float gConvexity = scoreGlobalConvexity(cloud_filtered, NNradius);
