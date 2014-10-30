@@ -186,7 +186,7 @@ int main(int argc, char** argv)
 					float gConvexity = scoreGlobalConvexity(cloud_filtered, NNradius);
 					float lConvexity = scoreLocalConvexity(region_cloud, cloud_filtered, region_pNormal, NNradius * 10);
 					Vector3f bDiff = scoreBoundaryProperty(rgb, gt, rgb.cols, rgb.rows, cloud, pNormal);
-					output << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << endl;
+					output << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << " " << gtfn << endl;
 
 				}
 				else {
@@ -224,7 +224,7 @@ int main(int argc, char** argv)
 					float gConvexity = scoreGlobalConvexity(cloud_filtered, NNradius);
 					float lConvexity = scoreLocalConvexity(region_cloud, cloud_filtered, region_pNormal, NNradius * 10);
 					Vector3f bDiff = scoreBoundaryProperty(rgb, gt, rgb.cols, rgb.rows, cloud, pNormal);
-					output << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << endl;
+					output << smoothness << " " << gConvexity << " " << lConvexity << " " << bDiff(0) << " " << bDiff(1) << " " << bDiff(2) << " " << gtfn << endl;
 
 				} // end of else (of switching between rgb/depth file)
 				nn++;

@@ -248,8 +248,10 @@ float scoreLocalConvexity(Cloud_t::Ptr cloud, Cloud_t::Ptr cloud_filtered, Norma
 			float d= sqrt(a*a+b*b+c*c);
 			a/=d;b/=d;c/=d;
 			float dot2= n2.normal_x*a + n2.normal_y*b + n2.normal_z*c;
-
-			if(dot2>0.0) nc++;
+#pragma omp critical
+			{
+				if(dot2>0.0) nc++;
+			}
 		}
 		score += (1.0*nc)/ix.size();
 	}
