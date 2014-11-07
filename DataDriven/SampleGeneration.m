@@ -91,6 +91,8 @@ parfor i=1:size(t_patches,2)
     ret_i(i) = sum(v(1:10)) / 10;
 end
 ret_i = reshape(ret_i, 480-patch_size+1,640-patch_size+1);
+ret_i = 1.0 ./ ret_i;
+save('score','ret_i','-v7.3');
 
 %% Test on randomly selected patches and visualize
 % t_ind = randperm(single_patch_size);
