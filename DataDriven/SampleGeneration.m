@@ -93,24 +93,24 @@ end
 ret_i = reshape(ret_i, 480-patch_size+1,640-patch_size+1);
 
 %% Test on randomly selected patches and visualize
-t_ind = randperm(single_patch_size);
-for i=1:10
-    test_sample = t_patches(:,t_ind(i));
-    test_sample_norm = (test_sample - sum(test_sample)/patchSize/patchSize) / std(test_sample);
-    diff = (patch_db_norm - repmat(test_sample_norm,1,size(patch_db,2))).^2;
-    diff = sqrt(sum(diff));
-    [v,ind] = sort(diff,'ascend');
-    rresult = patch_db(:,ind(1:10));
-    %test_label = t_l_patches(:,t_ind(i));
-    %rresult_label = label_db(:,ind(1:10));
-    subplot(10,10,(i-1)*10+1), imshow(imresize(reshape(test_sample,patchSize,patchSize),5));
-    subplot(10,10,(i-1)*10+2), imshow(imresize(reshape(rresult(:,1),patchSize,patchSize),5));
-    subplot(10,10,(i-1)*10+3), imshow(imresize(reshape(rresult(:,2),patchSize,patchSize),5));
-    subplot(10,10,(i-1)*10+4), imshow(imresize(reshape(rresult(:,3),patchSize,patchSize),5));
-    subplot(10,10,(i-1)*10+5), imshow(imresize(reshape(rresult(:,4),patchSize,patchSize),5));
-    subplot(10,10,(i-1)*10+6), imshow(imresize(reshape(rresult(:,5),patchSize,patchSize),5));
-    subplot(10,10,(i-1)*10+7), imshow(imresize(reshape(rresult(:,6),patchSize,patchSize),5));
-    subplot(10,10,(i-1)*10+8), imshow(imresize(reshape(rresult(:,7),patchSize,patchSize),5));
-    subplot(10,10,(i-1)*10+9), imshow(imresize(reshape(rresult(:,8),patchSize,patchSize),5));
-    subplot(10,10,(i-1)*10+10), imshow(imresize(reshape(rresult(:,9),patchSize,patchSize),5));
-end
+% t_ind = randperm(single_patch_size);
+% for i=1:10
+%     test_sample = t_patches(:,t_ind(i));
+%     test_sample_norm = (test_sample - sum(test_sample)/patchSize/patchSize) / std(test_sample);
+%     diff = (patch_db_norm - repmat(test_sample_norm,1,size(patch_db,2))).^2;
+%     diff = sqrt(sum(diff));
+%     [v,ind] = sort(diff,'ascend');
+%     rresult = patch_db(:,ind(1:10));
+%     %test_label = t_l_patches(:,t_ind(i));
+%     %rresult_label = label_db(:,ind(1:10));
+%     subplot(10,10,(i-1)*10+1), imshow(imresize(reshape(test_sample,patchSize,patchSize),5));
+%     subplot(10,10,(i-1)*10+2), imshow(imresize(reshape(rresult(:,1),patchSize,patchSize),5));
+%     subplot(10,10,(i-1)*10+3), imshow(imresize(reshape(rresult(:,2),patchSize,patchSize),5));
+%     subplot(10,10,(i-1)*10+4), imshow(imresize(reshape(rresult(:,3),patchSize,patchSize),5));
+%     subplot(10,10,(i-1)*10+5), imshow(imresize(reshape(rresult(:,4),patchSize,patchSize),5));
+%     subplot(10,10,(i-1)*10+6), imshow(imresize(reshape(rresult(:,5),patchSize,patchSize),5));
+%     subplot(10,10,(i-1)*10+7), imshow(imresize(reshape(rresult(:,6),patchSize,patchSize),5));
+%     subplot(10,10,(i-1)*10+8), imshow(imresize(reshape(rresult(:,7),patchSize,patchSize),5));
+%     subplot(10,10,(i-1)*10+9), imshow(imresize(reshape(rresult(:,8),patchSize,patchSize),5));
+%     subplot(10,10,(i-1)*10+10), imshow(imresize(reshape(rresult(:,9),patchSize,patchSize),5));
+% end
