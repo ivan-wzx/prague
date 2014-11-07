@@ -80,13 +80,14 @@ label = imread([labelpath, lfn]);
 
 %%
 ret_i = zeros(size(t_patches,2),1);
-for i=1:size(t_patches,2)
+parfor i=1:size(t_patches,2)
+    disp([num2str(i),'/',num2str(size(t_patches,2))]);
     test_sample = t_patches(:,i);
     test_sample_norm = (test_sample - sum(test_sample)/patchSize/patchSize) / std(test_sample);
     diff = (patch_db_norm - repmat(test_sample_norm,1,size(patch_db,2))).^2;
     diff = sqrt(sum(diff));
     [v,ind] = sort(diff,'ascend');
-    label_result = label_db(:,ind(1:10));
+    %label_result = label_db(:,ind(1:10));
     ret_i(i) = sum(v(1:10)) / 10;
 end
 ret_i = reshape(ret_i, 480-patch_size+1,640-patch_size+1);
