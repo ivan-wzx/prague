@@ -50,9 +50,12 @@ int main(int argc, char** argv)
 		outputfilename = "output.txt";
 	ofstream output(outputfilename);
 
-	string basePath = "/home/ivanwzx/Documents/RGBDsalient/rgbnew/";
-	string basePath2 = "/home/ivanwzx/Documents/RGBDsalient/depthnew/";
-	string negPath = "/home/ivanwzx/Documents/RGBDsalient/negative/rgbd/";
+	//string basePath = "/home/ivanwzx/Documents/RGBDsalient/rgbnew/";
+	string basePath = "/home/ivanwzx/Documents/nyu_20/rgb/";
+	//string basePath2 = "/home/ivanwzx/Documents/RGBDsalient/depthnew/";
+	string basePath2 = "/home/ivanwzx/Documents/nyu_20/depth/";
+	//string negPath = "/home/ivanwzx/Documents/RGBDsalient/negative/rgbd/";
+	string negPath = "/home/ivanwzx/Documents/nyu_20/mask/";
 
 	switch (SAMPLE) {
 	case POSITIVE : {
@@ -140,13 +143,13 @@ int main(int argc, char** argv)
 		//	while ((mFile = readdir(trainingDir)) != NULL) {
 				if (strcmp(mFileList[nn]->d_name, ".") == 0) {nn++;continue;}
 				if (strcmp(mFileList[nn]->d_name, "..") == 0) {nn++;continue;}
-
+				
 				string cur_file_no(mFileList[nn]->d_name, 5);
 				if (prev_file_no.compare(cur_file_no) != 0) {
 
 					prev_file_no = cur_file_no;
 					string maskfilename(mFileList[nn]->d_name);
-					auto imgfn = Util::Print(basePath, prev_file_no, "-color", ".jpg");
+					auto imgfn = Util::Print(basePath, prev_file_no, "-color", ".png");
 					auto dfn = Util::Print(basePath2, prev_file_no, "-depth", ".png"); 
 					auto gtfn =  Util::Print(negPath, maskfilename);
 
@@ -191,7 +194,7 @@ int main(int argc, char** argv)
 				}
 				else {
 					string maskfilename(mFileList[nn]->d_name);
-					auto imgfn = Util::Print(basePath, prev_file_no, "-color", ".jpg");
+					auto imgfn = Util::Print(basePath, prev_file_no, "-color", ".png");
 					auto dfn = Util::Print(basePath2, prev_file_no, "-depth", ".png"); 
 					auto gtfn =  Util::Print(negPath, maskfilename);
 

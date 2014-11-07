@@ -10,11 +10,15 @@ if (OPENMP_FOUND)
 	set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
 endif()
 
+#set(PCL_DIR "/usr/lib/x86_64-linux-gnu/cmake/pcl/")
+#set(PCL_LIBRARY_DIRS "/usr/lib/x86_64-linux-gnu/")
+#set(PCL_INCLUDE_DIRS "/usr/include/pcl-1.7/")
+#set(PCL_LIBRARIES "pcl_filters pcl_features pcl_common pcl_octree pcl_segmentation pcl_recognition pcl_keypoints pcl_io pcl_visualization")
+
 find_package( OpenCV REQUIRED )
-find_package(PCL 1.7 REQUIRED COMPONENTS common search surface filters)
+find_package( PCL 1.7 REQUIRED )
 
 link_directories(${PCL_LIBRARY_DIRS})
-
 add_definitions(${PCL_DEFINITIONS})
 
 set(CMAKE_CXX_FLAGS_RELEASE "-O3")
