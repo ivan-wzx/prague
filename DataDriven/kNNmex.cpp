@@ -16,16 +16,22 @@ bool myFunction(const std::pair<float, int> &p1, const std::pair<float, int> &p2
 	return p1.first < p2.first;
 }
 
-// [v,i] = kNNmex(db, query)
+struct Pred {
+	Pred(std::pair<float, int> &p) : nth(p) {};
+	bool operator()(std::pair<float, int> &p) {return p.first < nth.first;}
+	std::pair<float, int> nth;
+};
+
+// [v,i] = kNNmex(db, query, k)
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
-	if (nrhs != 2 || nlhs != 2)
+	if (nrhs != 3 || nlhs != 2)
 		mexErrMsgTxt("Wrong number of parameters.");
 
 	// get basic parameters
 	#define DB_IN prhs[0]
 	#define Q_IN prhs[1]
-	//#define K_IN prhs[2]
+	#define K_IN prhs[2]
 	#define V_OUT plhs[0]
 	#define IND_OUT plhs[1]
 
@@ -38,9 +44,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 		mexErrMsgTxt("Query dimension not the same as database!\n");
 		return;
 	}
-	//int k = mxGetScalar(K_IN);
-	V_OUT = mxCreateNumericMatrix(1, n, mxSINGLE_CLASS, mxREAL);
-	IND_OUT = mxCreateNumericMatrix(1, n, mxINT32_CLASS, mxREAL);
+	int k = mxGetScalar(K_IN);
+	V_OUT = mxCreateNumericMatrix(1, k, mxSINGLE_CLASS, mxREAL);
+	IND_OUT = mxCreateNumericMatrix(1, k, mxINT32_CLASS, mxREAL);
 	float *s_dists = (float*)mxGetData(V_OUT);
 	int *s_ind = (int*)mxGetData(IND_OUT);
 
@@ -54,10 +60,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 		dists[i].first = sqrt(dist);
         dists[i].second = i;
 	}
-	sort(dists.begin(), dists.end(), myFunction);
+	//sort(dists.begin(), dists.end(), myFunction);
+	nth_element(dists.begin(), dists.begin() + k, dists.end(), myFunction);
+	partition(dists.begin(), dists.end(), Pred(*(dists.begin()+k)));
 
-#pragma omp parallel for
-	for (int i=0; i<n; i++) {
+	for (int i=0; i<k; i++) {
 		s_dists[i] = dists[i].first;
 		s_ind[i] = dists[i].second + 1;
 	}
