@@ -6,8 +6,9 @@
 #include "mex.h"
 #include "omp.h"
 #include <vector>
-#include <pair>
+#include <utility>
 #include <algorithm>
+#include <cmath>
 
 using namespace std;
 
@@ -29,10 +30,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 	#define IND_OUT plhs[1]
 
 	// memory allocation
-	const float *db = mxGetPr(DB_IN);
+	const float *db = (float*)mxGetPr(DB_IN);
 	int m = mxGetM(DB_IN);
 	int n = mxGetN(DB_IN);
-	const float *query = mxGetPr(Q_IN);
+	const float *query = (float*)mxGetPr(Q_IN);
 	if (mxGetM(Q_IN) != m) {
 		mexErrMsgTxt("Query dimension not the same as database!\n");
 		return;
@@ -50,14 +51,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 		float dist = 0;
     	for (int j = 0; j < m; j++)
 			dist += (query[j] - db[i*m+j]) * (query[j] - db[i*m+j]);
-		dists[i] = new pair<float, int>(sqrt(dist), i);
+		dists[i].first = sqrt(dist);
+        dists[i].second = i;
 	}
 	sort(dists.begin(), dists.end(), myFunction);
 
 #pragma omp parallel for
 	for (int i=0; i<n; i++) {
 		s_dists[i] = dists[i].first;
-		s_ind[i] = dists[i].second;
+		s_ind[i] = dists[i].second + 1;
 	}
 	return;
 }
