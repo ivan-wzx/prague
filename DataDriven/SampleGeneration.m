@@ -1,12 +1,15 @@
 
 clear;
+rng('shuffle');
 s_size = 300;
 t_size = 50;
 patchSize = 7;
+NORMALIZE = 1;
+step = 480 - patchSize + 1;
 
-rgbpath = '/home/ivan/Documents/cvpr15/dataset/nyu_20/rgb/';
-depthpath = '/home/ivan/Documents/cvpr15/dataset/nyu_20/depth/';
-labelpath = '/home/ivan/Documents/cvpr15/dataset/nyu_20/labels/';
+rgbpath = '/home/ivanwzx/Documents/nyu_20/rgb/';
+depthpath = '/home/ivanwzx/Documents/nyu_20/depth/';
+labelpath = '/home/ivanwzx/Documents/nyu_20/labels/';
 
 list = [58 7 124 24 136 157 19 88 3 83 5 344 238 13 80 89 408 49 66]; % Lin's list except headboar & refriger
 list2 = [26 36 28 169 12 144 158 119 172]; % Berkeley's list
@@ -58,41 +61,58 @@ patch_db = patch_db(:,1:current_no-1);
 %label_db = label_db(:,1:current_no-1);
 
 % Normalize the patch
-db_std = std(patch_db);
-db_std = 1 ./ db_std;
-db_avg = sum(patch_db) / patchSize / patchSize;
-patch_db_norm = (patch_db - repmat(db_avg,size(patch_db,1),1));
-patch_db_norm = patch_db_norm .* repmat(db_std,size(patch_db,1),1);
+if (NORMALIZE)
+	patch_db_norm = patch_db .* patch_db;
+	patch_db_norm = sqrt(sum(patch_db_norm));
+	patch_db_norm = patch_db ./ repmat(patch_db_norm, size(patch_db,1),1);
+else
+	db_std = std(patch_db);
+	db_std = 1 ./ db_std;
+	db_avg = sum(patch_db) / patchSize / patchSize;
+	patch_db_norm = (patch_db - repmat(db_avg,size(patch_db,1),1));
+	patch_db_norm = patch_db_norm .* repmat(db_std,size(patch_db,1),1);
+end
+patch_db_norm = patch_db;
+
+%save('patch_db_norm','patch_db_norm','-v7.3');
+%save('patch_db','patch_db','-v7.3');
 
 %% Testing the retrieval
-testid = randi(length(fns));
-I = imread([rgbpath, fns{testid}]);
-gray = rgb2gray(I);
-[Gx, Gy] = imgradientxy(gray);
-[Gmag, Gdir] = imgradient(Gx, Gy);
-% t_patches = single(im2col(Gmag,[patchSize patchSize]));
-t_patches = im2colmex(Gmag, patchSize);
+for ti=1:t_size
+	testid = randi(length(fns));
+	disp(['Testid:' num2str(testid)]);
+	I = imread([rgbpath, fns{testid}]);
+	gray = rgb2gray(I);
+	[Gx, Gy] = imgradientxy(gray);
+	[Gmag, Gdir] = imgradient(Gx, Gy);
+	t_patches = im2colmex(Gmag, patchSize);
+	% normalize the patches
+	% t_std = std(t_patches);
+	% t_std = 1 ./ t_std;
+	% t_avg = sum(t_patches) / patchSize / patchSize;
+	% t_patches_norm = (t_patches - repmat(t_avg,size(t_patches,1),1));
+	% t_patches_norm = t_patches_norm .* repmat(t_std,size(t_patches,1),1);
+	t_patches_norm = t_patches;
 
-fn = fns{testid};
-lfn = [fn(1:5) '-label.png'];
-label = imread([labelpath, lfn]);
-% t_l_patches = im2col(label,[patchSize patchSize]);
+	% fn = fns{testid};
+	% lfn = [fn(1:5) '-label.png'];
+	% label = imread([labelpath, lfn]);
+	% t_l_patches = im2col(label,[patchSize patchSize]);
 
-%%
-ret_i = zeros(size(t_patches,2),1);
-parfor i=1:size(t_patches,2)
-    disp([num2str(i),'/',num2str(size(t_patches,2))]);
-    test_sample = t_patches(:,i);
-    test_sample_norm = (test_sample - sum(test_sample)/patchSize/patchSize) / std(test_sample);
-    diff = (patch_db_norm - repmat(test_sample_norm,1,size(patch_db,2))).^2;
-    diff = sqrt(sum(diff));
-    [v,ind] = sort(diff,'ascend');
-    %label_result = label_db(:,ind(1:10));
-    ret_i(i) = sum(v(1:10)) / 10;
+	%%
+	ret_i = zeros(ceil(size(t_patches,2)/step), step);
+	starti = [1:step:size(t_patches,2)];
+	parfor i=1:length(starti)
+		disp([num2str(i),'/',num2str(length(starti))]);
+		t_end = min(starti(i)+step-1, size(t_patches,2));
+		test_sample_norm = t_patches_norm(:,starti(i):t_end);
+		[v, ind] = kNNmex(patch_db_norm, test_sample_norm, 10);
+		%label_result = label_db(:,ind(1:10));
+		ret_i(i,:) = sum(v) / 10;
+	end
+	ret_i = ret_i';
+	save(['score_' fn(1:5)],'ret_i','-v7.3');
 end
-%ret_i = reshape(ret_i, 480-patch_size+1,640-patch_size+1);
-%ret_i = 1.0 ./ ret_i;
-save('score','ret_i','-v7.3');
 
 %% Test on randomly selected patches and visualize
 % t_ind = randperm(single_patch_size);
