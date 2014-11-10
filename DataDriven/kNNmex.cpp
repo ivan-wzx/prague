@@ -53,8 +53,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 		}
 		int q_n = mxGetN(Q_IN);
 		int k = mxGetScalar(K_IN);
-		V_OUT = mxCreateNumericMatrix(q_n, k, mxSINGLE_CLASS, mxREAL);
-		IND_OUT = mxCreateNumericMatrix(q_n, k, mxINT32_CLASS, mxREAL);
+		V_OUT = mxCreateNumericMatrix(k, q_n, mxSINGLE_CLASS, mxREAL);
+		IND_OUT = mxCreateNumericMatrix(k, q_n, mxINT32_CLASS, mxREAL);
 		float *s_dists = (float*)mxGetData(V_OUT);
 		int *s_ind = (int*)mxGetData(IND_OUT);
 
@@ -63,10 +63,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 			for (int i = 0; i < n; i++)
 			{
 				float dist = 0;
-    			for (int j = 0; j < m; j++)
+    				for (int j = 0; j < m; j++)
 					dist += (query[q*m+j] - db[i*m+j]) * (query[q*m+j] - db[i*m+j]);
 				dists[i].first = sqrt(dist);
-    	    	dists[i].second = i;
+ 		   	    	dists[i].second = i;
 			}
 			//sort(dists.begin(), dists.end(), myFunction);
 			nth_element(dists.begin(), dists.begin() + k, dists.end(), myFunction);
@@ -94,7 +94,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 		float *s_dists = (float*)mxGetData(V_OUT);
 
 		vector<float> dists(n);
-//#pragma omp parallel for 
 		for (int i = 0; i < n; i++)
 		{
 			float dist = 0;
