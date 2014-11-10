@@ -4,9 +4,10 @@ s_size = 500;
 t_size = 50;
 patchSize = 7;
 
-rgbpath = '/home/ivan/Documents/cvpr15/dataset/nyu_20/rgb/';
-depthpath = '/home/ivan/Documents/cvpr15/dataset/nyu_20/depth/';
-labelpath = '/home/ivan/Documents/cvpr15/dataset/nyu_20/labels/';
+root_path = 'E:\Datasets\RGBD_Dataset\nyu_20\';
+rgbpath = [root_path 'rgb\'];
+depthpath = [root_path 'depth\'];
+labelpath = [root_path 'labels\'];
 
 list = [58 7 124 24 136 157 19 88 3 83 5 344 238 13 80 89 408 49 66]; % Lin's list except headboar & refriger
 list2 = [26 36 28 169 12 144 158 119 172]; % Berkeley's list
@@ -22,7 +23,7 @@ patches = im2col(gray,[patchSize patchSize]);
 single_patch_size = size(patches,2);
 
 patch_db = single(zeros(size(patches,1),single_patch_size*s_size/10));
-label_db = uint16(zeros(size(patches,1),single_patch_size*s_size/10));
+% label_db = uint16(zeros(size(patches,1),single_patch_size*s_size/10));
 current_no = 1;
 for i=1:s_size
     disp(num2str(i));
@@ -51,11 +52,11 @@ for i=1:s_size
         error('index exceeds!');
     end
     patch_db(:,current_no:current_no + patch_size-1) = patches(:,sum(l_patches)>10 & sum(l_patches)<35);
-    label_db(:,current_no:current_no + patch_size-1) = l_patches(:,sum(l_patches)>10 & sum(l_patches)<35);
+    % label_db(:,current_no:current_no + patch_size-1) = l_patches(:,sum(l_patches)>10 & sum(l_patches)<35);
     current_no = current_no + patch_size;
 end
 patch_db = patch_db(:,1:current_no-1);
-label_db = label_db(:,1:current_no-1);
+% label_db = label_db(:,1:current_no-1);
 
 % Normalize the patch
 db_std = std(patch_db);
@@ -90,8 +91,8 @@ parfor i=1:size(t_patches,2)
     %label_result = label_db(:,ind(1:10));
     ret_i(i) = sum(v(1:10)) / 10;
 end
-ret_i = reshape(ret_i, 480-patch_size+1,640-patch_size+1);
-ret_i = 1.0 ./ ret_i;
+%ret_i = reshape(ret_i, 480-patch_size+1,640-patch_size+1);
+%ret_i = 1.0 ./ ret_i;
 save('score','ret_i','-v7.3');
 
 %% Test on randomly selected patches and visualize
